@@ -40,7 +40,19 @@ spec:
           protocol: UDP
         - port: 53
           protocol: TCP
-    # Hugging Face, for the model download on first start
+    # HA websocket, for the entity/area names Whisper biases toward
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: home-assistant
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: haos
+      # HA pod port, not the Service's 8123: policies match after DNAT
+      ports:
+        - port: 80
+          protocol: TCP
+    # Hugging Face for the model download, PyPI for aiohttp at start
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0

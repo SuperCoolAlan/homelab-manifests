@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: whisper-custom-init
+data:
+  10-hass-extra.sh: |
+    #!/bin/bash
+    # aiohttp is wyoming-faster-whisper's "hass" extra, which the lsio image does not ship.
+    if ! /lsiopy/bin/pip install --quiet --no-cache-dir --disable-pip-version-check 'aiohttp==3.12.15'; then
+      # Without aiohttp the token makes the server exit; dropping it from s6's env keeps STT up without name biasing.
+      echo "[hass-extra] aiohttp install failed; starting without Home Assistant name biasing"
+      rm -f /run/s6/container_environment/WYO_WHISPER_HASS_TOKEN_FILE
+    fi

@@ -9,3 +9,7 @@ resources:
   - pvc.yaml
   - deployment.yaml
   - service.yaml
+  - custom-init.yaml
+
+generators:
+  - secrets-generator.yaml
