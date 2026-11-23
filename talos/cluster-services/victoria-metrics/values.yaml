@@ -152,6 +152,10 @@ defaultRules:
     ScrapePoolHasNoTargets:
       spec:
         expr: sum(vm_promscrape_scrape_pool_targets{scrape_job!~"serviceScrape/p2pool/.*"}) without(status,instance,pod) == 0
+    # ZFS ARC above c_min is reclaimable but MemAvailable counts it as used; the `or ... * 0` keeps nodes without ZFS in the result.
+    NodeMemoryHighUtilization:
+      spec:
+        expr: (100 - ((node_memory_MemAvailable_bytes{job="node-exporter"} + (clamp_min(node_zfs_arc_size{job="node-exporter"} - node_zfs_arc_c_min{job="node-exporter"}, 0) or node_memory_MemTotal_bytes{job="node-exporter"} * 0)) / node_memory_MemTotal_bytes{job="node-exporter"} * 100)) > 90
 
 # Configure datasource name and UID for dashboard compatibility
 defaultDatasources:
