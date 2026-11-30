@@ -186,7 +186,7 @@ the pod's egress, so peers see `147.224.205.227` as the node's address.
 | OCI security list (shared with jellyfin box) | UDP 51820 from 0.0.0.0/0. 18080 was removed from it 2026-09-13 so the jellyfin box is closed on it at the cloud layer; previous rules backed up before the change |
 | CrowdSec engine | LAPI on `0.0.0.0:8080` (`/etc/crowdsec/config.yaml.local`), this VPS only; jelly-jumphost runs its own since 2026-09-14. See `talos/cluster-services/crowdsec/README.md` |
 | crowdsec-web-ui peer | wg0 `[Peer]` `10.100.0.6/32` (talos/crowdsec-lapi-tunnel) and `-A INPUT -s 10.100.0.6/32 -i wg0 ... --dport 8080 -j ACCEPT` in `rules.v4`. jelly-jumphost has the same with `10.100.0.5`, in both `rules.v4` and `/etc/nftables.conf`. Removing either rule blanks that engine in the web UI |
-| Egress cap | `egress-cap.service`: `tc ... cake bandwidth 8mbit` on `enp0s6`, covering monerod, p2pool and the VPS itself. `monero-egress-throttle.timer` (every 15 min) drops it to 500 kbit/s once vnstat shows 630 GB tx this month and restores 8 Mbit/s when the month rolls over, so a 31-day month tops out near 0.8 TB. It writes `monero_egress_{throttle_active,month_tx_bytes,throttle_threshold_bytes}` to node-exporter's textfile dir. No guard: the node must never shut off. See [Egress budget](#egress-budget) |
+| Egress cap | `egress-cap.service`: `tc ... root handle 8001: cake bandwidth 8mbit` on `enp0s6`, covering monerod, p2pool and the VPS itself. `monero-egress-throttle.timer` (every 15 min) drops it to 500 kbit/s once vnstat shows 630 GB tx this month and restores 8 Mbit/s when the month rolls over, so a 31-day month tops out near 0.8 TB. It writes `monero_egress_{throttle_active,month_tx_bytes,throttle_threshold_bytes}` to node-exporter's textfile dir. No guard: the node must never shut off. See [Egress budget](#egress-budget) |
 
 `/etc/nftables.conf` must not `flush ruleset`: `netfilter-persistent` owns
 `table ip filter`, and a flush at boot would wipe the FORWARD accepts.
@@ -417,7 +417,8 @@ alone. Alerts are the `looped-cctv.alerts` group in `talos/oracle-telemetry/vmru
 | Peer | `[Peer]` `AllowedIPs = 10.100.0.20/32` in `/etc/wireguard/wg0.conf`, plus `ip route replace 10.100.0.20/32 dev wg0` when added live |
 | The hole | `table ip monerod_gw` forward chain in `/etc/nftables-monerod.nft`, ahead of the `wg0 → wg0` drop |
 | FORWARD accept | `/etc/iptables/rules.v4`, ahead of the reject |
-| Backups | `*.bak-20260918` |
+| Upload priority | `looped_prio` output chain + `looped_peer` set in `/etc/nftables-monerod.nft` put outer UDP to peer `10.100.0.9`'s endpoint in CAKE's Voice tin (`meta priority 8001:3`), so audio still drains while monero is throttled. Same cap, no extra egress, monero peers untouched. `looped-prio-endpoint.timer` re-reads the endpoint each minute (home NAT can move the port). Tagging the inner packets in `forward` does nothing: WireGuard resets priority on encryption. Needs `handle 8001:` in `egress-cap.service` |
+| Backups | `*.bak-20260918`; `*.bak-20261130` before upload priority |
 
 ```bash
 ssh oracle-monero-jumphost 'sudo wg show wg0 | grep -A4 95WaWM'   # recent handshake, bytes received
