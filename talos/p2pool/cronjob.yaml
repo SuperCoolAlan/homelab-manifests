@@ -89,6 +89,21 @@ spec:
                   memory: 32Mi
                 limits:
                   memory: 128Mi
+            # without this, p2pool-sync-guard could resume mining mid-peak with turbo on
+            - name: clear-sync-guard-mark
+              # renovate: datasource=docker depName=registry.k8s.io/kubectl
+              image: registry.k8s.io/kubectl:v1.33.13@sha256:a179e6c6f0b87263426fe2a793412c422999d55ffb06d7bc069635468aba3324
+              args: ["annotate", "deployment/p2pool", "p2pool.asandov.com/paused-by-"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -137,6 +152,72 @@ spec:
               # renovate: datasource=docker depName=registry.k8s.io/kubectl
               image: registry.k8s.io/kubectl:v1.33.13@sha256:a179e6c6f0b87263426fe2a793412c422999d55ffb06d7bc069635468aba3324
               args: ["scale", "deployment/p2pool", "--replicas=1"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+---
+# Pauses mining while monerod is behind (stale templates waste the shares) and resumes only what it paused.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: p2pool-sync-guard
+  namespace: p2pool
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      ttlSecondsAfterFinished: 3600
+      template:
+        spec:
+          serviceAccountName: p2pool-scheduler
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: guard
+              # renovate: datasource=docker depName=alpine/k8s
+              image: alpine/k8s:1.33.13@sha256:e521cee1f1cb8699bc6e906b4ce6fe50e84addae97f52d5dcf05d3974002ac26
+              env:
+                - name: HOME
+                  value: /tmp
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+                  rpc=http://monerod-rpc.monerod.svc.cluster.local:18089
+                  # a peerless monerod reports synchronized=true with target_height 0, so the tip's age is the real test
+                  info=$(curl -sf --max-time 20 "$rpc/get_info")
+                  tip=$(curl -sf --max-time 20 "$rpc/json_rpc" -d '{"jsonrpc":"2.0","id":"0","method":"get_last_block_header"}' | jq -r .result.block_header.timestamp)
+                  age=$(( $(date +%s) - tip ))
+                  synced=$(echo "$info" | jq -r '.synchronized and (.busy_syncing | not)')
+                  replicas=$(kubectl get deployment p2pool -o jsonpath='{.spec.replicas}')
+                  mark=$(kubectl get deployment p2pool -o jsonpath='{.metadata.annotations.p2pool\.asandov\.com/paused-by}')
+                  echo "synced=$synced tip_age=${age}s replicas=$replicas mark=${mark:-none}"
+                  # pause past 20 min, resume under 10: the gap keeps one slow block from flapping it
+                  if [ "$synced" != true ] || [ "$age" -gt 1200 ]; then
+                    if [ "$replicas" != 0 ]; then
+                      kubectl annotate deployment p2pool p2pool.asandov.com/paused-by=sync-guard --overwrite
+                      kubectl scale deployment p2pool --replicas=0
+                    fi
+                  elif [ "$age" -lt 600 ] && [ "$replicas" = 0 ] && [ "$mark" = sync-guard ]; then
+                    kubectl annotate deployment p2pool p2pool.asandov.com/paused-by-
+                    kubectl scale deployment p2pool --replicas=1
+                  fi
               securityContext:
                 allowPrivilegeEscalation: false
                 capabilities:

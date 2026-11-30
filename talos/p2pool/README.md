@@ -19,6 +19,12 @@ the rest of the year it runs continuously.
 The Deployment deliberately has no `replicas` field. With Argo autosync +
 selfHeal, a `replicas` in git would undo every scheduled stop.
 
+`p2pool-sync-guard` (every 5 min) scales to 0 while monerod's tip is over 20 min
+old or it reports not synced, marks the Deployment `p2pool.asandov.com/paused-by:
+sync-guard`, and scales back to 1 once the tip is under 10 min old. It only
+resumes what it paused; `p2pool-peak-stop` clears the mark so a summer peak stop
+always wins. A manual stop sticks unless you add the mark yourself.
+
 ## Turbo
 
 `/sys/devices/system/cpu/intel_pstate/no_turbo` is **node-wide** and has no
