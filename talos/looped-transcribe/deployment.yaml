@@ -29,7 +29,7 @@ spec:
         - name: worker
           # Built from images/looped-transcribe; CI tags each build 0.2.<run>, and Renovate bumps tag and digest together.
           # renovate: datasource=docker depName=ghcr.io/supercoolalan/looped-transcribe
-          image: ghcr.io/supercoolalan/looped-transcribe:0.2.3@sha256:0450d2ba5cec8bf01e22268f1f769641f3547f543f73d97a8f58321fa3e445f9
+          image: ghcr.io/supercoolalan/looped-transcribe:0.2.4@sha256:f02ebc9da6eafcf9df2241d0a6694f2c4e82f4969f827e6cdf5849a381cfd6bb
           # ~1.6 GB image: with the digest pinned, restarts reuse the cached copy instead of asking ghcr every time
           imagePullPolicy: IfNotPresent
           env:
