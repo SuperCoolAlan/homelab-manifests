@@ -85,6 +85,8 @@ def transcribe(model, s3, key):
         req = urllib.request.Request(
             VLOGS_URL + "/insert/jsonline?_stream_fields=site,source",
             data="\n".join(lines).encode(), method="POST",
+            # urllib's default form-urlencoded type makes VictoriaLogs parse the body as form fields and store 0 rows
+            headers={"Content-Type": "application/x-ndjson"},
         )
         try:
             urllib.request.urlopen(req, timeout=30).read()
