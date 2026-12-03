@@ -10,6 +10,7 @@ resources:
   - datavolume.yaml
   - vm.yaml
   - service.yaml
+  - ingress.yaml
   - servicemonitor.yaml
 
 generators:
