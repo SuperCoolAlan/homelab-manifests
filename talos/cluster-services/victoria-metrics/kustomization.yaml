@@ -666,6 +666,268 @@ configMapGenerator:
         grafana_folder: "Home Assistant"
     files:
       - dashboards/HomeAssistant/home-assistant.json
+  # OPNsense exporter (vendored upstream dashboard; every query returns data)
+  # Per-app health/usage dashboards; regenerate with dashboards/generate.py, don't hand-edit.
+  - name: dashboard-opnsense
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "OPNsense"
+    files:
+      - dashboards/OPNsense/opnsense.json
+  - name: dashboard-overview
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Homelab"
+    files:
+      - dashboards/Homelab/overview.json
+  - name: dashboard-gatus
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Status"
+    files:
+      - dashboards/Status/gatus.json
+  - name: dashboard-authentik-health
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Authentik"
+    files:
+      - dashboards/Authentik/authentik-health.json
+  - name: dashboard-immich
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Immich"
+    files:
+      - dashboards/Immich/immich.json
+  - name: dashboard-jellyfin
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "MediaApps"
+    files:
+      - dashboards/MediaApps/jellyfin.json
+  - name: dashboard-media-automation
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "MediaApps"
+    files:
+      - dashboards/MediaApps/media-automation.json
+  - name: dashboard-maintainerr
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "MediaApps"
+    files:
+      - dashboards/MediaApps/maintainerr.json
+  - name: dashboard-tracearr
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "MediaApps"
+    files:
+      - dashboards/MediaApps/tracearr.json
+  - name: dashboard-voice-pipeline
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Voice Assistant"
+    files:
+      - dashboards/VoiceAssistant/voice-pipeline.json
+  - name: dashboard-frigate
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Cameras"
+    files:
+      - dashboards/Cameras/frigate.json
+  - name: dashboard-actualbudget
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Apps"
+    files:
+      - dashboards/Apps/actualbudget.json
+  - name: dashboard-mealie
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Apps"
+    files:
+      - dashboards/Apps/mealie.json
+  - name: dashboard-cms
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Apps"
+    files:
+      - dashboards/Apps/cms.json
+  - name: dashboard-cloudflare-tunnels
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Network"
+    files:
+      - dashboards/Network/cloudflare-tunnels.json
+  - name: dashboard-twingate
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Network"
+    files:
+      - dashboards/Network/twingate.json
+  - name: dashboard-unifi
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Network"
+    files:
+      - dashboards/Network/unifi.json
+  - name: dashboard-lb-dns
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Network"
+    files:
+      - dashboards/Network/lb-dns.json
+  - name: dashboard-jumphosts
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Oracle Cloud"
+    files:
+      - dashboards/OracleCloud/jumphosts.json
+  - name: dashboard-archiveteam-warrior
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Volunteer"
+    files:
+      - dashboards/Volunteer/archiveteam-warrior.json
+  - name: dashboard-ripe-atlas
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Volunteer"
+    files:
+      - dashboards/Volunteer/ripe-atlas.json
+  - name: dashboard-garage
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Storage"
+    files:
+      - dashboards/Storage/garage.json
+  - name: dashboard-backups
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Storage"
+    files:
+      - dashboards/Storage/backups.json
+  - name: dashboard-virtual-machines
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "KubeVirt"
+    files:
+      - dashboards/KubeVirt/virtual-machines.json
+  - name: dashboard-falco
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Security"
+    files:
+      - dashboards/Security/falco.json
+  - name: dashboard-controllers
+    namespace: monitoring
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: "Platform"
+    files:
+      - dashboards/Platform/controllers.json
 
 #
 #   # Traefik
