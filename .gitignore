@@ -25,3 +25,4 @@ talos/cluster-services/traefik/helm/
 talos/immich/*.dump
 talos/immich/*.sql
 
+__pycache__/
