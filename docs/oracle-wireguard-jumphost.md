@@ -412,6 +412,12 @@ and nothing on this side can open a connection to the box.
 The monero pod's nginx lets `10.100.0.20` POST only those two paths; `/api/v1/write` is allowed from `.20`
 alone. Alerts are the `looped-cctv.alerts` group in `talos/oracle-telemetry/vmrule.yaml`.
 
+The shop uplink (T-Mobile gateway over WiFi, USB LTE modem as backup) is probed every 15s by
+`shop-network.timer` in the looped-cctv repo: gateway uptime, firmware and signal from the gateway's
+unauthenticated status pages, and pings per path. Because vmagent buffers while the box is offline, the
+outage alerts look back over a window and fire once the samples land. The "Shop network" row of the Looped
+CCTV dashboard shows it.
+
 | Piece on monero-jumphost | Where |
 |---|---|
 | Peer | `[Peer]` `AllowedIPs = 10.100.0.20/32` in `/etc/wireguard/wg0.conf`, plus `ip route replace 10.100.0.20/32 dev wg0` when added live |
