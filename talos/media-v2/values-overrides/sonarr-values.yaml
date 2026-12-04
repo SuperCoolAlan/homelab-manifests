@@ -20,6 +20,8 @@ persistentVolumeClaims:
 
 # Disable config.xml mounting - let app manage its own config
 application:
+  # Only feeds exportarr's URL; the app serves at / (chart default would make it /sonarr and scrapes get HTML).
+  urlBase: ''
   config: null
 
 ingress:
