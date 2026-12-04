@@ -155,6 +155,50 @@ spec:
           annotations:
             summary: Looped box is not shipping journald to VictoriaLogs
             description: "Metrics still arrive, so the tunnel works; check journalctl -u systemd-journal-upload on the box."
+        # The box buffers metrics while its uplink is down, so these look back over a window: they fire once the samples land.
+        - alert: LoopedBoxRebooted
+          expr: time() - max(node_boot_time_seconds{job="looped-node"}) < 3600
+          labels:
+            severity: warning
+            alertgroup: homelab
+          annotations:
+            summary: Looped box rebooted {{ $value | humanizeDuration }} ago
+            description: "Recording stopped while it was down. A power loss leaves no shutdown in the journal and vmagent logs 'Previous shutdown was unclean' on boot; a UPS on the box and camera PoE would cover short blips."
+        # looped_gateway_* and looped_ping_* come from shop-network.timer on the box (looped-cctv repo, host/telemetry)
+        - alert: LoopedGatewayRebooted
+          expr: max(looped_gateway_uptime_seconds{job="looped-node"}) < 3600
+          labels:
+            severity: info
+            alertgroup: homelab
+          annotations:
+            summary: Shop T-Mobile gateway rebooted {{ $value | humanizeDuration }} ago
+            description: "If LoopedBoxRebooted fired too, the shop lost power. If the box stayed up and looped_gateway_info shows new firmware, an update did it."
+        - alert: LoopedWifiDropped
+          expr: sum(increase(node_network_carrier_down_changes_total{job="looped-node",device="wlan0"}[1h])) > 0
+          labels:
+            severity: info
+            alertgroup: homelab
+          annotations:
+            summary: Looped box lost the shop WiFi {{ $value }} time(s) in the last hour
+            description: "wpa_supplicant's CTRL-EVENT-DISCONNECTED lines in VictoriaLogs give the reason: locally_generated=1 then reason=8 a couple of minutes later is the gateway restarting; reason=34 is poor signal."
+        - alert: LoopedShopInternetDown
+          expr: sum(increase(looped_ping_failures_total{job="looped-node",path="wifi",target="internet"}[5m])) / sum(increase(looped_ping_probes_total{job="looped-node",path="wifi",target="internet"}[5m])) > 0.5
+          for: 2m
+          labels:
+            severity: warning
+            alertgroup: homelab
+          annotations:
+            summary: Looped shop internet (via WiFi) is failing most probes
+            description: "Compare target=gateway: if the gateway answers but the internet doesn't, it's T-Mobile's side (see looped_gateway_cellular_connected and signal)."
+        - alert: LoopedLteBackupDown
+          expr: max(looped_ping_up{job="looped-node",path="lte",target="internet"}) == 0
+          for: 1h
+          labels:
+            severity: warning
+            alertgroup: homelab
+          annotations:
+            summary: Looped LTE backup has no internet
+            description: "The USB modem (usb0, 172.16.0.1) answers but replies Destination Net Unreachable, so it has no cellular data: check its SIM/plan in the modem's web UI. Until it works, a WiFi outage leaves the box offline."
         # looped_audio_* are written by the box's audio-ship container through the node-exporter textfile collector
         - alert: LoopedAudioCaptureStalled
           expr: time() - max(looped_audio_newest_segment_timestamp_seconds{job="looped-node"}) > 600
