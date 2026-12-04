@@ -9,6 +9,7 @@ resources:
   - pvc.yaml
   - statefulset.yaml
   - service.yaml
+  - servicemonitor.yaml
 
 configMapGenerator:
   - name: garage-config

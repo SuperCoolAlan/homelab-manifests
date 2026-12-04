@@ -8,6 +8,7 @@ resources:
   - resources/library-fast.yaml
   - resources/cnpg-objectstore.yaml
   - resources/cnpg-cluster.yaml
+  - resources/cnpg-metrics.yaml
   - resources/cnpg-scheduled-backup.yaml
   - resources/volsync-photos.yaml
   - resources/ingress.yaml

@@ -40,4 +40,6 @@ extraArgs:
 policy: sync
 sources: ["ingress", "service", "crd"]
 registry: noop
+serviceMonitor:
+  enabled: true
 domainFilters: ["asandov.local", "local.asandov.com"]

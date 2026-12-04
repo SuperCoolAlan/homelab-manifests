@@ -1,6 +1,11 @@
-# Disabled - exportarr needs secret "sonarr" with key "apiKey"
+# exportarr sidecar; sonarr-apikey is created by arr-apikey-bootstrap.
 metrics:
-  enabled: false
+  enabled: true
+  apiref:
+    secret: 'sonarr-apikey'
+    keyname: 'apiKey'
+  image:
+    tag: 'v2.3.0'
 
 # Inherited from original media deployment
 persistentVolumeClaims:

@@ -4,6 +4,9 @@ metadata:
   name: kubevirt
   namespace: kubevirt
 spec:
+  # virt-operator only creates its ServiceMonitor and RBAC when this account exists in monitorNamespace.
+  monitorNamespace: monitoring
+  monitorAccount: vmagent-vm-victoria-metrics-k8s-stack
   infra:
     nodePlacement:
       nodeSelector:

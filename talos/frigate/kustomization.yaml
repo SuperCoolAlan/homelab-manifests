@@ -9,6 +9,7 @@ resources:
   - service.yaml
   - pvc.yaml
   - ingress.yaml
+  - podscrape.yaml
 
 configMapGenerator:
   - name: frigate-config

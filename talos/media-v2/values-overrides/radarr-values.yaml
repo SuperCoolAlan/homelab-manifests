@@ -1,6 +1,11 @@
-# Disabled - exportarr needs secret "radarr" with key "apiKey"
+# exportarr sidecar; radarr-apikey is created by arr-apikey-bootstrap.
 metrics:
-  enabled: false
+  enabled: true
+  apiref:
+    secret: 'radarr-apikey'
+    keyname: 'apiKey'
+  image:
+    tag: 'v2.3.0'
 
 # Inherited from original media deployment
 persistentVolumeClaims:

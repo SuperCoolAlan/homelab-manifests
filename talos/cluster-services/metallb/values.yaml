@@ -21,9 +21,12 @@ speaker:
             - talos-rattypatty
 
 # Prometheus metrics
+# Metrics are HTTPS with token auth; rbacPrometheus binds the metallb-system Role to vmagent's SA.
 prometheus:
+  serviceAccount: vmagent-vm-victoria-metrics-k8s-stack
+  namespace: monitoring
   serviceMonitor:
-    enabled: false
+    enabled: true
 
 # CRDs are managed separately
 crds:

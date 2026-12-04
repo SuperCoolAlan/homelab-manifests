@@ -37,6 +37,9 @@ persistence:
             readOnly: true
 
 immich:
+  # Turns on IMMICH_TELEMETRY_INCLUDE=all, the 8081/8082 metrics ports and a ServiceMonitor.
+  metrics:
+    enabled: true
   persistence:
     library:
       # local ZFS on the ssd pool (resources/library-fast.yaml)

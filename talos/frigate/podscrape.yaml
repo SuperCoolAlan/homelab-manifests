@@ -1,0 +1,13 @@
+# Scrapes the pod directly: a Service on 5000 would publish Frigate's unauthenticated API, so none exists.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: frigate
+spec:
+  selector:
+    matchLabels:
+      app: frigate
+  podMetricsEndpoints:
+    - port: internal
+      path: /api/metrics
+      interval: 60s

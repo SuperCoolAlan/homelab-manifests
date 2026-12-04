@@ -1,0 +1,28 @@
+# CNPG serves metrics on every instance but makes no Service for them, and PodMonitor CRDs aren't installed.
+apiVersion: v1
+kind: Service
+metadata:
+  name: cms-postgres-metrics
+  labels:
+    app.kubernetes.io/name: cms-postgres-metrics
+spec:
+  clusterIP: None
+  selector:
+    cnpg.io/cluster: cms-postgres
+    cnpg.io/podRole: instance
+  ports:
+    - name: metrics
+      port: 9187
+      targetPort: metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: cms-postgres
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cms-postgres-metrics
+  endpoints:
+    - port: metrics
+      interval: 60s

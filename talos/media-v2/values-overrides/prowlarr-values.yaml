@@ -1,6 +1,11 @@
-# Disabled - exportarr needs secret "prowlarr" with key "apiKey"
+# exportarr sidecar; prowlarr-apikey is SOPS-managed.
 metrics:
-  enabled: false
+  enabled: true
+  apiref:
+    secret: 'prowlarr-apikey'
+    keyname: 'apiKey'
+  image:
+    tag: 'v2.3.0'
 
 # Chart 0.26.0 requires either value or ref on each secret; an empty value
 # renders an empty secretKeyRef.name in the prepare-config init container.

@@ -34,3 +34,14 @@ spec:
       ports:
         - port: s3
           protocol: TCP
+    # metrics_token is unset, so /metrics on the admin port is open; every other admin route still needs the admin token
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: vmagent
+      ports:
+        - port: admin
+          protocol: TCP

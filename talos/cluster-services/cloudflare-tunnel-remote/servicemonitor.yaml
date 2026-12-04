@@ -1,0 +1,27 @@
+# The chart only opens cloudflared's --metrics port for its liveness probe.
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloudflare-tunnel-remote-metrics
+  labels:
+    app.kubernetes.io/name: cloudflare-tunnel-remote-metrics
+spec:
+  clusterIP: None
+  selector:
+    pod: cloudflared
+  ports:
+    - name: metrics
+      port: 2000
+      targetPort: 2000
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: cloudflare-tunnel-remote
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cloudflare-tunnel-remote-metrics
+  endpoints:
+    - port: metrics
+      interval: 60s

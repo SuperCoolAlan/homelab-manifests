@@ -23,3 +23,6 @@ cloudflared:
   replicaCount: 1
   image:
     tag: latest
+
+cloudflaredServiceMonitor:
+  create: true

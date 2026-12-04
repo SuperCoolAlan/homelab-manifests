@@ -6,6 +6,7 @@ namespace: authentik
 resources:
   - namespace.yaml
   - resources/cnpg-cluster.yaml
+  - resources/cnpg-metrics.yaml
   - resources/cnpg-objectstore.yaml
   - resources/cnpg-scheduled-backup.yaml
   - resources/traefik-middleware.yaml
