@@ -1376,12 +1376,430 @@
     },
     {
       "type": "row",
-      "title": "Traffic (via Traefik \u2014 LAN and *.local; Cloudflare-tunnel traffic bypasses it)",
+      "title": "Sonarr / Radarr / Prowlarr (exportarr)",
       "collapsed": false,
       "id": 24,
       "gridPos": {
         "x": 0,
         "y": 33,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "Health issues",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (job) (sonarr_system_health_issues or radarr_system_health_issues or prowlarr_system_health_issues)",
+          "refId": "A",
+          "legendFormat": "{{job}}",
+          "range": false,
+          "instant": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      },
+      "id": 25,
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 8,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Missing",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(sonarr_episode_missing_total)",
+          "refId": "A",
+          "legendFormat": "episodes",
+          "range": false,
+          "instant": true,
+          "editorMode": "code"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(radarr_movie_missing_total)",
+          "refId": "B",
+          "legendFormat": "movies",
+          "range": false,
+          "instant": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      },
+      "id": 26,
+      "gridPos": {
+        "x": 8,
+        "y": 34,
+        "w": 8,
+        "h": 4
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Library",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(sonarr_series_total)",
+          "refId": "A",
+          "legendFormat": "series",
+          "range": false,
+          "instant": true,
+          "editorMode": "code"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(radarr_movie_total)",
+          "refId": "B",
+          "legendFormat": "movies",
+          "range": false,
+          "instant": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      },
+      "id": 27,
+      "gridPos": {
+        "x": 16,
+        "y": 34,
+        "w": 8,
+        "h": 4
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Root folder free space",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min by (job, path) (sonarr_rootfolder_freespace_bytes or radarr_rootfolder_freespace_bytes)",
+          "refId": "A",
+          "legendFormat": "{{job}} {{path}}",
+          "range": false,
+          "instant": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "max": 2000000000000.0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 100000000000.0
+              },
+              {
+                "color": "green",
+                "value": 500000000000.0
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 28,
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Prowlarr queries by indexer",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (indexer) (increase(prowlarr_indexer_queries_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{indexer}}",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 29,
+      "gridPos": {
+        "x": 8,
+        "y": 38,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Prowlarr failures by indexer",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (indexer) (increase(prowlarr_indexer_failed_queries_total[1h]))",
+          "refId": "A",
+          "legendFormat": "{{indexer}}",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 30,
+      "gridPos": {
+        "x": 16,
+        "y": 38,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "type": "row",
+      "title": "Traffic (via Traefik \u2014 LAN and *.local; Cloudflare-tunnel traffic bypasses it)",
+      "collapsed": false,
+      "id": 31,
+      "gridPos": {
+        "x": 0,
+        "y": 46,
         "w": 24,
         "h": 1
       },
@@ -1438,10 +1856,10 @@
           "sort": "desc"
         }
       },
-      "id": 25,
+      "id": 32,
       "gridPos": {
         "x": 0,
-        "y": 34,
+        "y": 47,
         "w": 8,
         "h": 8
       }
@@ -1509,10 +1927,10 @@
           "sort": "desc"
         }
       },
-      "id": 26,
+      "id": 33,
       "gridPos": {
         "x": 8,
-        "y": 34,
+        "y": 47,
         "w": 8,
         "h": 8
       }
@@ -1580,10 +1998,10 @@
           "sort": "desc"
         }
       },
-      "id": 27,
+      "id": 34,
       "gridPos": {
         "x": 16,
-        "y": 34,
+        "y": 47,
         "w": 8,
         "h": 8
       }
@@ -1592,10 +2010,10 @@
       "type": "row",
       "title": "Resources",
       "collapsed": false,
-      "id": 28,
+      "id": 35,
       "gridPos": {
         "x": 0,
-        "y": 42,
+        "y": 55,
         "w": 24,
         "h": 1
       },
@@ -1664,10 +2082,10 @@
           "sort": "desc"
         }
       },
-      "id": 29,
+      "id": 36,
       "gridPos": {
         "x": 0,
-        "y": 43,
+        "y": 56,
         "w": 12,
         "h": 8
       }
@@ -1735,10 +2153,10 @@
           "sort": "desc"
         }
       },
-      "id": 30,
+      "id": 37,
       "gridPos": {
         "x": 12,
-        "y": 43,
+        "y": 56,
         "w": 12,
         "h": 8
       }
@@ -1805,10 +2223,10 @@
           "sort": "desc"
         }
       },
-      "id": 31,
+      "id": 38,
       "gridPos": {
         "x": 0,
-        "y": 51,
+        "y": 64,
         "w": 12,
         "h": 8
       }
@@ -1839,7 +2257,7 @@
         "defaults": {
           "unit": "percentunit",
           "min": 0,
-          "max": 1,
+          "max": 1.0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1875,10 +2293,10 @@
           "values": false
         }
       },
-      "id": 32,
+      "id": 39,
       "gridPos": {
         "x": 12,
-        "y": 51,
+        "y": 64,
         "w": 12,
         "h": 8
       }
@@ -1887,10 +2305,10 @@
       "type": "row",
       "title": "Logs (VictoriaLogs)",
       "collapsed": false,
-      "id": 33,
+      "id": 40,
       "gridPos": {
         "x": 0,
-        "y": 59,
+        "y": 72,
         "w": 24,
         "h": 1
       },
@@ -1942,10 +2360,10 @@
           "mode": "multi"
         }
       },
-      "id": 34,
+      "id": 41,
       "gridPos": {
         "x": 0,
-        "y": 60,
+        "y": 73,
         "w": 12,
         "h": 8
       }
@@ -1996,10 +2414,10 @@
           "mode": "multi"
         }
       },
-      "id": 35,
+      "id": 42,
       "gridPos": {
         "x": 12,
-        "y": 60,
+        "y": 73,
         "w": 12,
         "h": 8
       },
@@ -2031,10 +2449,10 @@
         "sortOrder": "Descending",
         "enableLogDetails": true
       },
-      "id": 36,
+      "id": 43,
       "gridPos": {
         "x": 0,
-        "y": 68,
+        "y": 81,
         "w": 24,
         "h": 10
       }

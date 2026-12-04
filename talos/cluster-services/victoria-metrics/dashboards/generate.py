@@ -132,7 +132,7 @@ def ts(title, exprs, unit="none", desc="", stack=False, fill=10, min0=True):
     return p
 
 
-def gauge_bars(title, expr, legend, unit="percentunit", maxv=1, desc=""):
+def gauge_bars(title, expr, legend, unit="percentunit", maxv=1.0, desc=""):
     return {"type": "bargauge", "title": title, "description": desc, "datasource": PROM,
             "targets": [tgt(expr, legend, True)],
             "fieldConfig": {"defaults": {"unit": unit, "min": 0, "max": maxv,
@@ -313,7 +313,7 @@ def x_volsync(b):
     b.add(stat("Replications", [('count(volsync_volume_out_of_sync)', "")], thresholds=[{"color": "blue", "value": None}]), 6, 4)
     b.add(ts("Last sync duration", [('max by (obj_name, obj_namespace, role) (volsync_sync_duration_seconds{quantile="1"}) or max by (obj_name, obj_namespace, role) (volsync_sync_duration_seconds)', "{{obj_namespace}}/{{obj_name}} {{role}}")], unit="s"), 12, 8)
     b.add(ts("Out of sync by replication", [('max by (obj_name, obj_namespace) (volsync_volume_out_of_sync)', "{{obj_namespace}}/{{obj_name}}")], fill=0), 12, 8)
-    b.row("CloudNativePG clusters (pod health; no cnpg exporter scrape yet)")
+    b.row("CloudNativePG clusters (pod health; per-cluster detail is on each app's dashboard)")
     b.add(stat("Postgres pods ready", [('sum by (namespace) (kube_pod_status_ready{condition="true", pod=~".*-postgres-[0-9]+"})', "{{namespace}}")],
                thresholds=[{"color": "red", "value": None}, {"color": "green", "value": 1}], text_mode="value_and_name"), 12, 4)
     b.add(gauge_bars("Postgres volume usage", 'max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{persistentvolumeclaim=~".*-postgres-[0-9]+.*"} / kubelet_volume_stats_capacity_bytes{persistentvolumeclaim=~".*-postgres-[0-9]+.*"})',
@@ -349,6 +349,136 @@ def x_oracle(b):
     b.add(ts("CPU busy", [(f'1 - avg by (instance) (rate(node_cpu_seconds_total{{{o},mode="idle"}}[5m]))', "{{instance}}")], unit="percentunit"), 8, 8)
     b.add(ts("Memory used", [(f'1 - node_memory_MemAvailable_bytes{{{o}}} / node_memory_MemTotal_bytes{{{o}}}', "{{instance}}")], unit="percentunit"), 8, 8)
     b.add(gauge_bars("Root disk used", f'1 - node_filesystem_avail_bytes{{{o},mountpoint="/"}} / node_filesystem_size_bytes{{{o},mountpoint="/"}}', "{{instance}}"), 8, 8)
+
+
+def chain(*fns):
+    return lambda b: [f(b) for f in fns]
+
+
+def x_cnpg(cluster):
+    def f(b):
+        c = f'job="{cluster}-metrics"'
+        b.row(f"Postgres ({cluster}, CloudNativePG)")
+        b.add(stat("Instances up", [(f'sum(cnpg_collector_up{{{c}}})', "")], thresholds=[{"color": "red", "value": None}, {"color": "green", "value": 1}]), 4, 4)
+        b.add(stat("Streaming replicas", [(f'max(cnpg_pg_replication_streaming_replicas{{{c}}})', "")], thresholds=[{"color": "blue", "value": None}]), 4, 4)
+        b.add(stat("Max replication lag", [(f'max(cnpg_pg_replication_lag{{{c}}}) or vector(0)', "")], unit="s",
+                   thresholds=[{"color": "green", "value": None}, {"color": "yellow", "value": 30}, {"color": "red", "value": 300}]), 4, 4)
+        b.add(stat("Since last WAL archive", [(f'min(cnpg_pg_stat_archiver_seconds_since_last_archival{{{c}}})', "")], unit="s",
+                   thresholds=[{"color": "green", "value": None}, {"color": "yellow", "value": 86400}, {"color": "red", "value": 3 * 86400}]), 4, 4)
+        b.add(stat("Last backup age", [(f'time() - max(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{{{c}}} > 0)', "")], desc="Backups run through the barman-cloud plugin", unit="s",
+                   thresholds=[{"color": "green", "value": None}, {"color": "yellow", "value": 36 * 3600}, {"color": "red", "value": 72 * 3600}]), 4, 4)
+        b.add(stat("Archive failures 24h", [(f'max(increase(cnpg_pg_stat_archiver_failed_count{{{c}}}[24h])) or vector(0)', "")], thresholds=RED_GT0, decimals=0), 4, 4)
+        b.add(ts("Database size", [(f'max by (datname) (cnpg_pg_database_size_bytes{{{c},datname!~"template.*|postgres"}})', "{{datname}}")], unit="bytes"), 8, 8)
+        b.add(ts("Connections", [(f'sum by (pod) (cnpg_backends_total{{{c}}})', "{{pod}}"),
+                                 (f'sum(cnpg_backends_waiting_total{{{c}}})', "waiting")]), 8, 8)
+        b.add(ts("Transactions", [(f'sum by (pod) (rate(cnpg_pg_stat_database_xact_commit{{{c}}}[5m]))', "{{pod}} commit"),
+                                  (f'sum by (pod) (rate(cnpg_pg_stat_database_xact_rollback{{{c}}}[5m]))', "{{pod}} rollback")], unit="ops"), 8, 8)
+    return f
+
+
+def x_immich(b):
+    b.row("Immich jobs")
+    b.add(stat("Users", [('max(immich_users_total)', "")], thresholds=[{"color": "blue", "value": None}]), 4, 4)
+    b.add(stat("Active jobs", [('sum({__name__=~"immich_queues_.*_active"})', "")], thresholds=[{"color": "blue", "value": None}]), 4, 4)
+    b.add(stat("Thumbnails 24h", [('sum(increase(immich_jobs_asset_generate_thumbnails_success_total[24h]))', "")], decimals=0, thresholds=[{"color": "blue", "value": None}]), 4, 4)
+    b.add(stat("Smart search 24h", [('sum(increase(immich_jobs_smart_search_success_total[24h]))', "")], decimals=0, thresholds=[{"color": "blue", "value": None}]), 4, 4)
+    b.add(stat("Faces detected 24h", [('sum(increase(immich_jobs_asset_detect_faces_success_total[24h]))', "")], decimals=0, thresholds=[{"color": "blue", "value": None}]), 4, 4)
+    b.add(stat("OCR 24h", [('sum(increase(immich_jobs_ocr_success_total[24h]))', "")], decimals=0, thresholds=[{"color": "blue", "value": None}]), 4, 4)
+    b.add(ts("Active jobs by queue", [('label_replace(sum by (__name__) ({__name__=~"immich_queues_.*_active"}), "queue", "$1", "__name__", "immich_queues_(.*)_active")', "{{queue}}")], stack=True), 12, 8)
+    b.add(ts("Completed jobs", [('label_replace(sum by (__name__) (rate({__name__=~"immich_jobs_.*_success_total"}[15m])), "job", "$1", "__name__", "immich_jobs_(.*)_success_total")', "{{job}}")], unit="ops", stack=True), 12, 8)
+
+
+def x_frigate(b):
+    f = 'namespace="frigate"'
+    b.row("Frigate")
+    b.add(stat("Cameras", [(f'count(frigate_camera_fps{{{f}}})', "")], thresholds=[{"color": "blue", "value": None}]), 4, 4)
+    b.add(stat("Detection FPS", [(f'sum(frigate_detection_total_fps{{{f}}})', "")], decimals=1, thresholds=[{"color": "blue", "value": None}]), 4, 4)
+    b.add(stat("Inference", [(f'max(frigate_detector_inference_speed_seconds{{{f}}})', "")], unit="s",
+               thresholds=[{"color": "green", "value": None}, {"color": "yellow", "value": 0.05}, {"color": "red", "value": 0.1}]), 4, 4)
+    b.add(stat("Skipped FPS", [(f'sum(frigate_skipped_fps{{{f}}})', "")], decimals=1, thresholds=[{"color": "green", "value": None}, {"color": "yellow", "value": 1}]), 4, 4)
+    b.add(stat("Recordings storage", [(f'max(frigate_storage_used_bytes{{{f}}} / frigate_storage_total_bytes{{{f}}})', "")], unit="percentunit",
+               thresholds=[{"color": "green", "value": None}, {"color": "yellow", "value": 0.8}, {"color": "red", "value": 0.9}]), 4, 4)
+    b.add(stat("Frigate uptime", [(f'max(frigate_service_uptime_seconds{{{f}}})', "")], unit="s", thresholds=[{"color": "blue", "value": None}]), 4, 4)
+    b.add(ts("Camera FPS", [(f'sum by (camera_name) (frigate_camera_fps{{{f}}})', "{{camera_name}} camera"),
+                            (f'sum by (camera_name) (frigate_process_fps{{{f}}})', "{{camera_name}} process")]), 8, 8)
+    b.add(ts("Detector inference", [(f'max by (name) (frigate_detector_inference_speed_seconds{{{f}}})', "{{name}}")], unit="s"), 8, 8)
+    b.add(ts("Events", [(f'sum by (camera, label) (increase(frigate_camera_events_total{{{f}}}[$__interval]))', "{{camera}} {{label}}")], stack=True), 8, 8)
+
+
+def x_garage(b):
+    b.row("Garage")
+    b.add(stat("Cluster healthy", [('min(cluster_healthy{job="garage-metrics"})', "")], mappings=[{"type": "value", "options": {"0": {"text": "UNHEALTHY", "color": "red"}, "1": {"text": "Healthy", "color": "green"}}}], color_mode="background"), 4, 4)
+    b.add(stat("Disk free", [('min(garage_local_disk_avail{job="garage-metrics"} / garage_local_disk_total{job="garage-metrics"})', "")], unit="percentunit",
+               thresholds=[{"color": "red", "value": None}, {"color": "yellow", "value": 0.1}, {"color": "green", "value": 0.2}]), 4, 4)
+    b.add(stat("Resync queue", [('sum(block_resync_queue_length{job="garage-metrics"})', "")], thresholds=YEL_GT0), 4, 4)
+    b.add(stat("Resync errored blocks", [('sum(block_resync_errored_blocks{job="garage-metrics"})', "")], thresholds=RED_GT0), 4, 4)
+    b.add(stat("S3 errors 24h", [('sum(increase(api_s3_error_counter[24h])) or vector(0)', "")], decimals=0, thresholds=YEL_GT0), 4, 4)
+    b.add(stat("Written 24h", [('sum(increase(block_bytes_written{job="garage-metrics"}[24h]))', "")], unit="bytes", thresholds=[{"color": "blue", "value": None}]), 4, 4)
+    b.add(ts("S3 requests by endpoint", [('sum by (api_endpoint) (rate(api_s3_request_counter[5m]))', "{{api_endpoint}}")], unit="reqps", stack=True), 8, 8)
+    b.add(ts("S3 latency p95", [('histogram_quantile(0.95, sum by (le, api_endpoint) (rate(api_s3_request_duration_bucket[5m])))', "{{api_endpoint}}")], unit="s"), 8, 8)
+    b.add(ts("Block I/O", [('sum(rate(block_bytes_written{job="garage-metrics"}[5m]))', "written"),
+                           ('sum(rate(block_bytes_read{job="garage-metrics"}[5m]))', "read")], unit="Bps"), 8, 8)
+
+
+def x_cloudflared(b):
+    j = 'job=~"controlled-cloudflared-connector-headless|cloudflare-tunnel-remote-metrics"'
+    b.row("cloudflared")
+    b.add(stat("Edge connections", [(f'sum by (namespace) (cloudflared_tunnel_ha_connections{{{j}}})', "{{namespace}}")], text_mode="value_and_name",
+               thresholds=[{"color": "red", "value": None}, {"color": "yellow", "value": 1}, {"color": "green", "value": 4}], desc="Each connector should hold 4"), 12, 4)
+    b.add(stat("Request errors 24h", [(f'sum by (namespace) (increase(cloudflared_tunnel_request_errors{{{j}}}[24h]))', "{{namespace}}")], text_mode="value_and_name", decimals=0, thresholds=YEL_GT0), 12, 4)
+    b.add(ts("Requests", [(f'sum by (namespace) (rate(cloudflared_tunnel_total_requests{{{j}}}[5m]))', "{{namespace}}")], unit="reqps"), 8, 8)
+    b.add(ts("Responses by status", [(f'sum by (status_code) (rate(cloudflared_tunnel_response_by_code{{{j}}}[5m]))', "{{status_code}}")], unit="reqps", stack=True), 8, 8)
+    b.add(ts("Edge RTT", [(f'max by (namespace, conn_index) (quic_client_smoothed_rtt{{{j}}})', "{{namespace}} #{{conn_index}}")], unit="ms"), 8, 8)
+
+
+def x_lb_dns(b):
+    b.row("MetalLB")
+    b.add(stat("LB IPs in use", [('sum(metallb_allocator_addresses_in_use_total)', "")], thresholds=[{"color": "blue", "value": None}]), 6, 4)
+    b.add(stat("LB IPs free", [('sum(metallb_allocator_addresses_total) - sum(metallb_allocator_addresses_in_use_total)', "")],
+               thresholds=[{"color": "red", "value": None}, {"color": "yellow", "value": 1}, {"color": "green", "value": 3}]), 6, 4)
+    b.add(stat("Config stale", [('max(metallb_k8s_client_config_stale_bool)', "")], mappings=[{"type": "value", "options": {"0": {"text": "OK", "color": "green"}, "1": {"text": "STALE", "color": "red"}}}], color_mode="background"), 6, 4)
+    b.add(stat("Announced services", [('count(count by (service) (metallb_speaker_announced))', "")], thresholds=[{"color": "blue", "value": None}]), 6, 4)
+    b.add(ts("Announcements by node", [('sum by (node) (metallb_speaker_announced)', "{{node}}")], fill=0), 12, 8)
+    b.add(ts("Pool usage", [('sum by (pool) (metallb_allocator_addresses_in_use_total)', "{{pool}} used"), ('sum by (pool) (metallb_allocator_addresses_total)', "{{pool}} size")], fill=0), 12, 8)
+    b.row("external-dns (OPNsense Unbound)")
+    b.add(stat("Since last sync", [('time() - max(external_dns_controller_last_sync_timestamp_seconds)', "")], unit="s",
+               thresholds=[{"color": "green", "value": None}, {"color": "yellow", "value": 600}, {"color": "red", "value": 1800}]), 6, 4)
+    b.add(stat("Records (source)", [('sum(external_dns_source_endpoints_total)', "")], thresholds=[{"color": "blue", "value": None}]), 6, 4)
+    b.add(stat("Apply errors 24h", [('sum(increase(external_dns_webhook_provider_applychanges_errors_total[24h])) or vector(0)', "")], decimals=0, thresholds=RED_GT0), 6, 4)
+    b.add(stat("Source/registry errors 24h", [('sum(increase(external_dns_source_errors_total[24h])) + sum(increase(external_dns_registry_errors_total[24h])) or vector(0)', "")], decimals=0, thresholds=YEL_GT0), 6, 4)
+    b.add(ts("Webhook calls", [('sum(rate(external_dns_webhook_provider_records_requests_total[15m]))', "records"),
+                               ('sum(rate(external_dns_webhook_provider_applychanges_requests_total[15m]))', "apply"),
+                               ('sum(rate(external_dns_webhook_provider_applychanges_errors_total[15m]))', "apply errors")], unit="ops"), 12, 8)
+    b.add(ts("Endpoints", [('sum(external_dns_source_endpoints_total)', "source"), ('sum(external_dns_registry_endpoints_total)', "registry")], fill=0), 12, 8)
+
+
+def x_vmi(b):
+    v = 'job="kubevirt-prometheus-metrics"'
+    b.row("VM guests (KubeVirt metrics)")
+    b.add(ts("Guest CPU", [(f'sum by (name) (rate(kubevirt_vmi_cpu_usage_seconds_total{{{v}}}[5m]))', "{{name}}")], unit="short", desc="Cores"), 8, 8)
+    b.add(ts("Guest memory used", [(f'max by (name) (kubevirt_vmi_memory_used_bytes{{{v}}})', "{{name}} used"),
+                                   (f'max by (name) (kubevirt_vmi_memory_domain_bytes{{{v}}})', "{{name}} assigned")], unit="bytes", fill=0), 8, 8)
+    b.add(gauge_bars("Guest filesystems", f'max by (name, disk_name, mount_point) (kubevirt_vmi_filesystem_used_bytes{{{v}}} / kubevirt_vmi_filesystem_capacity_bytes{{{v}}})',
+                     "{{name}} {{mount_point}}"), 8, 8)
+    b.add(ts("Disk I/O", [(f'sum by (name) (rate(kubevirt_vmi_storage_read_traffic_bytes_total{{{v}}}[5m]))', "{{name}} read"),
+                          (f'-sum by (name) (rate(kubevirt_vmi_storage_write_traffic_bytes_total{{{v}}}[5m]))', "{{name}} write")], unit="Bps", min0=False), 12, 8)
+    b.add(ts("Guest network (all NICs)", [(f'sum by (name) (rate(kubevirt_vmi_network_receive_bytes_total{{{v}}}[5m]))', "{{name}} rx"),
+                                          (f'-sum by (name) (rate(kubevirt_vmi_network_transmit_bytes_total{{{v}}}[5m]))', "{{name}} tx")], unit="Bps", min0=False), 12, 8)
+
+
+def x_arr(b):
+    b.row("Sonarr / Radarr / Prowlarr (exportarr)")
+    b.add(stat("Health issues", [('sum by (job) (sonarr_system_health_issues or radarr_system_health_issues or prowlarr_system_health_issues)', "{{job}}")],
+               text_mode="value_and_name", thresholds=YEL_GT0), 8, 4)
+    b.add(stat("Missing", [('sum(sonarr_episode_missing_total)', "episodes"), ('sum(radarr_movie_missing_total)', "movies")], text_mode="value_and_name",
+               thresholds=[{"color": "blue", "value": None}]), 8, 4)
+    b.add(stat("Library", [('sum(sonarr_series_total)', "series"), ('sum(radarr_movie_total)', "movies")], text_mode="value_and_name",
+               thresholds=[{"color": "blue", "value": None}]), 8, 4)
+    b.add(gauge_bars("Root folder free space", 'min by (job, path) (sonarr_rootfolder_freespace_bytes or radarr_rootfolder_freespace_bytes)', "{{job}} {{path}}",
+                     unit="bytes", maxv=2e12), 8, 8)
+    b.panels[-1]["fieldConfig"]["defaults"]["thresholds"]["steps"] = [{"color": "red", "value": None}, {"color": "yellow", "value": 100e9}, {"color": "green", "value": 500e9}]
+    b.add(ts("Prowlarr queries by indexer", [('sum by (indexer) (increase(prowlarr_indexer_queries_total[1h]))', "{{indexer}}")], stack=True), 8, 8)
+    b.add(ts("Prowlarr failures by indexer", [('sum by (indexer) (increase(prowlarr_indexer_failed_queries_total[1h]))', "{{indexer}}")], stack=True), 8, 8)
 
 
 # ---------------------------------------------------------------- special boards
@@ -432,16 +562,16 @@ STACKS = [
     ("Status", "Status/gatus.json", gatus_board),
     ("Authentik", "Authentik/authentik-health.json", lambda: app(
         "app-authentik", "Authentik", "SSO server, worker, outposts and its CNPG cluster.",
-        "authentik", gatus="Authentik", traefik="authentik-.*", extras=x_authentik)),
+        "authentik", gatus="Authentik", traefik="authentik-.*", extras=chain(x_authentik, x_cnpg("authentik-postgres")))),
     ("Immich", "Immich/immich.json", lambda: app(
         "app-immich", "Immich", "Photos server, machine learning, valkey and CNPG postgres.",
-        "immich", gatus="Immich", traefik="immich-.*")),
+        "immich", gatus="Immich", traefik="immich-.*", extras=chain(x_immich, x_cnpg("immich-postgres")))),
     ("MediaApps", "MediaApps/jellyfin.json", lambda: app(
         "app-jellyfin", "Jellyfin", "Jellyfin server and its Oracle jumphost tunnel. GPU transcode detail lives in NVIDIA.",
         "jellyfin|jellyfin-tunnel", gatus="Jellyfin", traefik="jellyfin-.*")),
     ("MediaApps", "MediaApps/media-automation.json", lambda: app(
         "app-media-v2", "Media automation (*arr + SABnzbd)", "Sonarr, Radarr, Prowlarr, Bazarr, Jellyseerr and SABnzbd behind Gluetun.",
-        "media-v2", gatus="Sonarr|Radarr|Prowlarr|Bazarr|SABnzbd|Jellyseerr", traefik="media-v2-.*", extras=x_sabnzbd)),
+        "media-v2", gatus="Sonarr|Radarr|Prowlarr|Bazarr|SABnzbd|Jellyseerr", traefik="media-v2-.*", extras=chain(x_sabnzbd, x_arr))),
     ("MediaApps", "MediaApps/maintainerr.json", lambda: app(
         "app-maintainerr", "Maintainerr", "Library cleanup rules.", "maintainerr")),
     ("MediaApps", "MediaApps/tracearr.json", lambda: app(
@@ -450,24 +580,24 @@ STACKS = [
         "app-voice", "Voice pipeline", "Wyoming Piper (TTS), Whisper and speech-to-phrase (STT), Ollama.",
         "piper|whisper|speech-to-phrase|ollama")),
     ("Cameras", "Cameras/frigate.json", lambda: app(
-        "app-frigate", "Frigate", "NVR plus the camera discovery job.", "frigate|cameras", traefik="frigate-.*")),
+        "app-frigate", "Frigate", "NVR plus the camera discovery job.", "frigate|cameras", traefik="frigate-.*", extras=x_frigate)),
     ("Apps", "Apps/actualbudget.json", lambda: app(
         "app-actualbudget", "Actual Budget", "Budgeting app.", "actualbudget")),
     ("Apps", "Apps/mealie.json", lambda: app(
         "app-mealie", "Mealie", "Recipes.", "mealie", gatus="Mealie", traefik="mealie-.*")),
     ("Apps", "Apps/cms.json", lambda: app(
         "app-cms", "Family sites CMS", "Payload CMS at cms.asandov.com and its CNPG cluster.",
-        "cms", gatus="Family Sites CMS", traefik="cms-.*")),
+        "cms", gatus="Family Sites CMS", traefik="cms-.*", extras=x_cnpg("cms-postgres"))),
     ("Network", "Network/cloudflare-tunnels.json", lambda: app(
         "app-cloudflare-tunnels", "Cloudflare tunnels", "Tunnel ingress controller, its cloudflared connector and the remote tunnel. Public apps reach the cluster this way.",
-        "cloudflare-tunnel-ingress-controller|cloudflare-tunnel-remote")),
+        "cloudflare-tunnel-ingress-controller|cloudflare-tunnel-remote", extras=x_cloudflared)),
     ("Network", "Network/twingate.json", lambda: app(
         "app-twingate", "Twingate", "Twingate connectors.", "twingate")),
     ("Network", "Network/unifi.json", lambda: app(
         "app-unifi", "UniFi controller", "UniFi Network application.", "unifi", traefik="unifi-.*")),
     ("Network", "Network/lb-dns.json", lambda: app(
         "app-lb-dns", "MetalLB + external-dns", "BGP LoadBalancer IPs and Unbound host overrides on OPNsense.",
-        "metallb-system|external-dns")),
+        "metallb-system|external-dns", extras=x_lb_dns)),
     ("Oracle Cloud", "OracleCloud/jumphosts.json", lambda: app(
         "app-oracle", "Oracle jumphosts", "jelly, monero, signal and snowflake VPSes; their node-exporter forwarders and CrowdSec LAPI tunnels.",
         "oracle-telemetry|crowdsec-lapi-tunnel", gatus="CrowdSec LAPI \\\\(.*jumphost\\\\)|CrowdSec LAPI \\\\(signal proxy\\\\)|Signal TLS proxy",
@@ -478,13 +608,13 @@ STACKS = [
     ("Volunteer", "Volunteer/ripe-atlas.json", lambda: app(
         "app-ripe-atlas", "RIPE Atlas probe", "Software probe.", "ripe-atlas")),
     ("Storage", "Storage/garage.json", lambda: app(
-        "app-garage", "Garage S3", "Garage object storage.", "garage")),
+        "app-garage", "Garage S3", "Garage object storage (Looped audio in flight).", "garage", extras=x_garage)),
     ("Storage", "Storage/backups.json", lambda: app(
         "app-backups", "Backups (VolSync + CNPG)", "VolSync restic replication to B2 and the CloudNativePG operator and clusters.",
         "volsync-system|cnpg-system", extras=x_volsync)),
     ("KubeVirt", "KubeVirt/virtual-machines.json", lambda: app(
         "app-kubevirt", "KubeVirt", "VMs (Home Assistant, T-Pot hive) and the KubeVirt/CDI control plane.",
-        "kubevirt|cdi|kubevirt-manager|home-assistant|tpot", traefik="home-assistant-.*|tpot-.*", extras=x_kubevirt)),
+        "kubevirt|cdi|kubevirt-manager|home-assistant|tpot", traefik="home-assistant-.*|tpot-.*", extras=chain(x_kubevirt, x_vmi))),
     ("Security", "Security/falco.json", lambda: app(
         "app-falco", "Falco", "Runtime security: rule matches, drops and sensor health.", "falco", extras=x_falco)),
     ("Platform", "Platform/controllers.json", lambda: app(

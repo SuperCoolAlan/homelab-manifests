@@ -459,78 +459,6 @@
     },
     {
       "type": "stat",
-      "title": "5xx ratio 1h",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "(sum(rate(traefik_service_requests_total{exported_service=~\"home-assistant-.*|tpot-.*\",code=~\"5..\"}[1h])) or vector(0)) / sum(rate(traefik_service_requests_total{exported_service=~\"home-assistant-.*|tpot-.*\"}[1h]))",
-          "refId": "A",
-          "legendFormat": "",
-          "range": false,
-          "instant": true,
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 0.01
-              },
-              {
-                "color": "red",
-                "value": 0.05
-              }
-            ]
-          },
-          "mappings": [],
-          "color": {
-            "mode": "thresholds"
-          },
-          "decimals": 2
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "orientation": "auto"
-      },
-      "id": 9,
-      "gridPos": {
-        "x": 18,
-        "y": 1,
-        "w": 3,
-        "h": 4
-      }
-    },
-    {
-      "type": "stat",
       "title": "Workload availability",
       "description": "Available / desired replicas per Deployment, StatefulSet and DaemonSet",
       "datasource": {
@@ -1049,12 +977,365 @@
     },
     {
       "type": "row",
-      "title": "Traffic (via Traefik \u2014 LAN and *.local; Cloudflare-tunnel traffic bypasses it)",
+      "title": "VM guests (KubeVirt metrics)",
       "collapsed": false,
       "id": 18,
       "gridPos": {
         "x": 0,
         "y": 22,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Guest CPU",
+      "description": "Cores",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (name) (rate(kubevirt_vmi_cpu_usage_seconds_total{job=\"kubevirt-prometheus-metrics\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "{{name}}",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 19,
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Guest memory used",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name) (kubevirt_vmi_memory_used_bytes{job=\"kubevirt-prometheus-metrics\"})",
+          "refId": "A",
+          "legendFormat": "{{name}} used",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name) (kubevirt_vmi_memory_domain_bytes{job=\"kubevirt-prometheus-metrics\"})",
+          "refId": "B",
+          "legendFormat": "{{name}} assigned",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "fillOpacity": 0,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 20,
+      "gridPos": {
+        "x": 8,
+        "y": 23,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Guest filesystems",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (name, disk_name, mount_point) (kubevirt_vmi_filesystem_used_bytes{job=\"kubevirt-prometheus-metrics\"} / kubevirt_vmi_filesystem_capacity_bytes{job=\"kubevirt-prometheus-metrics\"})",
+          "refId": "A",
+          "legendFormat": "{{name}} {{mount_point}}",
+          "range": false,
+          "instant": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1.0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.75
+              },
+              {
+                "color": "red",
+                "value": 0.9
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 21,
+      "gridPos": {
+        "x": 16,
+        "y": 23,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Disk I/O",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (name) (rate(kubevirt_vmi_storage_read_traffic_bytes_total{job=\"kubevirt-prometheus-metrics\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "{{name}} read",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "-sum by (name) (rate(kubevirt_vmi_storage_write_traffic_bytes_total{job=\"kubevirt-prometheus-metrics\"}[5m]))",
+          "refId": "B",
+          "legendFormat": "{{name}} write",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 22,
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Guest network (all NICs)",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (name) (rate(kubevirt_vmi_network_receive_bytes_total{job=\"kubevirt-prometheus-metrics\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "{{name}} rx",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "-sum by (name) (rate(kubevirt_vmi_network_transmit_bytes_total{job=\"kubevirt-prometheus-metrics\"}[5m]))",
+          "refId": "B",
+          "legendFormat": "{{name}} tx",
+          "range": true,
+          "instant": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 23,
+      "gridPos": {
+        "x": 12,
+        "y": 31,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "type": "row",
+      "title": "Traffic (via Traefik \u2014 LAN and *.local; Cloudflare-tunnel traffic bypasses it)",
+      "collapsed": false,
+      "id": 24,
+      "gridPos": {
+        "x": 0,
+        "y": 39,
         "w": 24,
         "h": 1
       },
@@ -1111,81 +1392,10 @@
           "sort": "desc"
         }
       },
-      "id": 19,
+      "id": 25,
       "gridPos": {
         "x": 0,
-        "y": 23,
-        "w": 8,
-        "h": 8
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "Latency",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~\"home-assistant-.*|tpot-.*\"}[5m])))",
-          "refId": "A",
-          "legendFormat": "p50",
-          "range": true,
-          "instant": false,
-          "editorMode": "code"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~\"home-assistant-.*|tpot-.*\"}[5m])))",
-          "refId": "B",
-          "legendFormat": "p95",
-          "range": true,
-          "instant": false,
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "custom": {
-            "fillOpacity": 10,
-            "lineWidth": 1,
-            "showPoints": "never",
-            "stacking": {
-              "mode": "none"
-            }
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "id": 20,
-      "gridPos": {
-        "x": 8,
-        "y": 23,
+        "y": 40,
         "w": 8,
         "h": 8
       }
@@ -1253,10 +1463,10 @@
           "sort": "desc"
         }
       },
-      "id": 21,
+      "id": 27,
       "gridPos": {
-        "x": 16,
-        "y": 23,
+        "x": 8,
+        "y": 40,
         "w": 8,
         "h": 8
       }
@@ -1265,10 +1475,10 @@
       "type": "row",
       "title": "Resources",
       "collapsed": false,
-      "id": 22,
+      "id": 28,
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 48,
         "w": 24,
         "h": 1
       },
@@ -1337,10 +1547,10 @@
           "sort": "desc"
         }
       },
-      "id": 23,
+      "id": 29,
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 49,
         "w": 12,
         "h": 8
       }
@@ -1408,10 +1618,10 @@
           "sort": "desc"
         }
       },
-      "id": 24,
+      "id": 30,
       "gridPos": {
         "x": 12,
-        "y": 32,
+        "y": 49,
         "w": 12,
         "h": 8
       }
@@ -1478,10 +1688,10 @@
           "sort": "desc"
         }
       },
-      "id": 25,
+      "id": 31,
       "gridPos": {
         "x": 0,
-        "y": 40,
+        "y": 57,
         "w": 12,
         "h": 8
       }
@@ -1512,7 +1722,7 @@
         "defaults": {
           "unit": "percentunit",
           "min": 0,
-          "max": 1,
+          "max": 1.0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1548,10 +1758,10 @@
           "values": false
         }
       },
-      "id": 26,
+      "id": 32,
       "gridPos": {
         "x": 12,
-        "y": 40,
+        "y": 57,
         "w": 12,
         "h": 8
       }
@@ -1560,10 +1770,10 @@
       "type": "row",
       "title": "Logs (VictoriaLogs)",
       "collapsed": false,
-      "id": 27,
+      "id": 33,
       "gridPos": {
         "x": 0,
-        "y": 48,
+        "y": 65,
         "w": 24,
         "h": 1
       },
@@ -1615,10 +1825,10 @@
           "mode": "multi"
         }
       },
-      "id": 28,
+      "id": 34,
       "gridPos": {
         "x": 0,
-        "y": 49,
+        "y": 66,
         "w": 12,
         "h": 8
       }
@@ -1669,10 +1879,10 @@
           "mode": "multi"
         }
       },
-      "id": 29,
+      "id": 35,
       "gridPos": {
         "x": 12,
-        "y": 49,
+        "y": 66,
         "w": 12,
         "h": 8
       },
@@ -1704,10 +1914,10 @@
         "sortOrder": "Descending",
         "enableLogDetails": true
       },
-      "id": 30,
+      "id": 36,
       "gridPos": {
         "x": 0,
-        "y": 57,
+        "y": 74,
         "w": 24,
         "h": 10
       }

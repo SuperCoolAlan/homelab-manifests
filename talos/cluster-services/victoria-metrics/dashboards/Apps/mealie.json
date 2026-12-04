@@ -1371,7 +1371,7 @@
         "defaults": {
           "unit": "percentunit",
           "min": 0,
-          "max": 1,
+          "max": 1.0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
