@@ -9,7 +9,7 @@ resources:
 helmCharts:
   - name: argo-cd
     repo: https://argoproj.github.io/argo-helm
-    version: 10.10.5
+    version: 10.20.4
     releaseName: talos-argo
     namespace: argocd
     valuesFile: values-override.yaml
