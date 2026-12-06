@@ -26,3 +26,6 @@ talos/immich/*.dump
 talos/immich/*.sql
 
 __pycache__/
+
+# talosctl client config lives on the workstation only
+config/talosconfig
