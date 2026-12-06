@@ -23,7 +23,7 @@ spec:
       containers:
         - name: garage
           # renovate: datasource=docker depName=dxflrs/garage
-          image: dxflrs/garage:v2.4.1
+          image: dxflrs/garage:v2.6.0
           # --single-node lays out this one node on first start; --default-bucket creates the bucket and key from env
           command: ["/garage", "server", "--single-node", "--default-bucket"]
           env:
