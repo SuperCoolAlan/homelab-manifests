@@ -11,7 +11,7 @@ resources:
 helmCharts:
   - name: ollama
     repo: https://helm.otwld.com/
-    version: 1.93.0
+    version: 1.96.0
     releaseName: ollama
     namespace: ollama
     valuesFile: values.yaml
