@@ -93,7 +93,7 @@ spec:
               memory: 64Mi
         - name: tor
           # renovate: datasource=docker depName=osminogin/tor-simple versioning=loose
-          image: osminogin/tor-simple:0.4.9.14@sha256:ea335859425375b3294b15a5df61ca317ca4fdd143cf7a8d568bb2cd48217774
+          image: osminogin/tor-simple:0.4.9.18@sha256:66ef601cad46f8058aaf5f5ce99844bf3ac02754696d283a71cb3e3b7caaad3d
           # Native sidecar: starts before monerod and the startup probe gates it on the .onion existing.
           restartPolicy: Always
           # Tor refuses group-accessible key dirs; fsGroup can re-grant group perms on mount, so re-tighten every start.
