@@ -1,6 +1,3 @@
-service:
-  type: LoadBalancer
-
 # CrowdSec bouncer plugin: enforces LAPI decisions on the tunnel entrypoint.
 # abortOnPluginFailure stays at the chart default (false) so a plugin fetch
 # failure degrades to "no bouncing" instead of taking traefik down.
