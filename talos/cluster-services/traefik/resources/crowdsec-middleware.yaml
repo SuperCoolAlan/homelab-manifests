@@ -1,9 +1,9 @@
 # Enforces CrowdSec LAPI decisions on public (tunnel) traffic.
 #
-# stream mode keeps a local decision cache and refreshes it periodically, so
-# a brief LAPI outage does not stall requests. streamStartupBlock is off so
-# traefik serves normally during the window before the first fetch completes -
-# fail-open is the right trade here: a few unbounced seconds beats an outage.
+# Fail open: updateMaxFailure -1 keeps serving from the cached decisions when
+# LAPI is unreachable; the default 0 403s every request on the first failed
+# fetch, so each LAPI restart becomes a full ingress outage.
+# streamStartupBlock is off for the same reason during traefik startup.
 #
 # forwardedHeadersTrustedIPs must cover the pod network or the plugin bounces
 # on the cloudflared pod IP instead of the real client.
@@ -19,6 +19,7 @@ spec:
       crowdsecMode: stream
       streamStartupBlock: "false"
       updateIntervalSeconds: "60"
+      updateMaxFailure: "-1"
       crowdsecLapiScheme: http
       crowdsecLapiHost: crowdsec-service.crowdsec.svc.cluster.local:8080
       crowdsecLapiKeyFile: /secrets/crowdsec/lapi-key
