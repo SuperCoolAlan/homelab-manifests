@@ -25,7 +25,7 @@ generators:
 helmCharts:
   - name: authentik
     repo: https://charts.goauthentik.io
-    version: 2026.8.4
+    version: 2026.11.0
     releaseName: authentik
     namespace: authentik
     valuesFile: values.yaml
