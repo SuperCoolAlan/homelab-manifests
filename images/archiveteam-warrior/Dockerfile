@@ -1,4 +1,4 @@
-FROM atdr.meo.ws/archiveteam/warrior-dockerfile:latest@sha256:9eaa5a345e7f1eb9a13ce407eb7943463bfa17ad14c0f0174469af8f4c5447c2
+FROM atdr.meo.ws/archiveteam/warrior-dockerfile:latest@sha256:bf745f5437ba5b05140dc59517f9f6b43fcf6f46059a6c8753837b2cac6f1ceb
 
 # Project installers apt-get these via sudo, which no_new_privs blocks; they skip the install when dpkg already has them.
 USER root
