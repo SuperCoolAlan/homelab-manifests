@@ -196,7 +196,7 @@ flowchart LR
     argocd_appset --> Security
 ```
 
-**57 Argo CD applications.**
+**56 Argo CD applications.**
 
 | Category | App | Namespace | Notes |
 |---|---|---|---|
