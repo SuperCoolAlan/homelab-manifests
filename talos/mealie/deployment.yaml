@@ -21,7 +21,7 @@ spec:
       containers:
         - name: mealie
           # renovate: datasource=docker depName=ghcr.io/mealie-recipes/mealie
-          image: ghcr.io/mealie-recipes/mealie:v3.28.0
+          image: ghcr.io/mealie-recipes/mealie:v3.32.0
           ports:
             - containerPort: 9000
               name: http
