@@ -36,7 +36,7 @@ spec:
           # Tools are apk-installed at start; nmap isn't worth a custom image
           # for a job that runs a handful of times.
           # renovate: datasource=docker depName=alpine
-          image: alpine:3.22
+          image: alpine:3.25
           command: ["/bin/sh", "/scripts/discover.sh"]
           env:
             # Leave empty to scan the node's own subnet. Add an IoT/camera VLAN
