@@ -57,6 +57,12 @@
       allowedVersions: '<19',
     },
     {
+      // onnxruntime (under faster-whisper) has no cp315 wheels yet, so a 3.15 base image fails pip install.
+      matchDatasources: ['docker'],
+      matchPackageNames: ['python'],
+      allowedVersions: '<3.15',
+    },
+    {
       // Majors get their own PR and a loud label — read the release notes
       // in the PR body before merging these.
       matchUpdateTypes: ['major'],

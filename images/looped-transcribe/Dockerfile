@@ -1,4 +1,4 @@
-FROM python:3.15-slim-bookworm
+FROM python:3.12-slim-bookworm
 
 # cuBLAS/cuDNN from pip instead of a CUDA base image, in their own layer so code and library bumps don't re-pull them
 COPY requirements-cuda.txt /tmp/
