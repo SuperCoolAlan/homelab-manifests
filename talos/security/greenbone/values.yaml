@@ -7,7 +7,7 @@ images:
   gvmd:
     repository: ghcr.io/greenbone/gvmd
     # renovate: datasource=docker depName=ghcr.io/greenbone/gvmd
-    tag: "26.43.0"
+    tag: "26.45.0"
   gsa:
     repository: ghcr.io/greenbone/gsa
     # renovate: datasource=docker depName=ghcr.io/greenbone/gsa
