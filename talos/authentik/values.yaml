@@ -4,6 +4,10 @@ authentik:
   error_reporting:
     enabled: false
 
+  # Seeds the Base URL system setting only when it is empty (fresh install); 2026.11+ won't start without one.
+  web:
+    base_url: "https://auth.local.asandov.com"
+
   postgresql:
     # In-cluster CNPG cluster on ssd-array (see resources/cnpg-cluster.yaml).
     host: "authentik-postgres-rw.authentik.svc.cluster.local"
