@@ -15,3 +15,18 @@ helmCharts:
     releaseName: wyoming-piper
     namespace: piper
     valuesFile: values.yaml
+
+patches:
+  # The data PVC is RWO zfs-localpv: a rolling update's new pod can never mount it while the old pod holds it.
+  - target:
+      kind: Deployment
+      name: wyoming-piper
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: wyoming-piper
+      spec:
+        strategy:
+          type: Recreate
+          rollingUpdate: null
