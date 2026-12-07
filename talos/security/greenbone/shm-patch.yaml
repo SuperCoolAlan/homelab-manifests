@@ -1,0 +1,43 @@
+# openvasd keeps its SQLite DB in /dev/shm and pg-gvm needs DSM segments there; the 64Mi runtime default fills up and gvmd's index migrations fail. Mount it in every container so they keep sharing one /dev/shm.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openvas
+  namespace: greenbone
+spec:
+  template:
+    spec:
+      volumes:
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 512Mi
+      initContainers:
+        - name: pg-init
+          volumeMounts:
+            - {name: dshm, mountPath: /dev/shm}
+        - name: redis-server
+          volumeMounts:
+            - {name: dshm, mountPath: /dev/shm}
+        - name: pg-gvm
+          volumeMounts:
+            - {name: dshm, mountPath: /dev/shm}
+      containers:
+        - name: gvmd
+          volumeMounts:
+            - {name: dshm, mountPath: /dev/shm}
+        - name: openvasd
+          volumeMounts:
+            - {name: dshm, mountPath: /dev/shm}
+        - name: openvas
+          volumeMounts:
+            - {name: dshm, mountPath: /dev/shm}
+        - name: ospd-openvas
+          volumeMounts:
+            - {name: dshm, mountPath: /dev/shm}
+        - name: gsa
+          volumeMounts:
+            - {name: dshm, mountPath: /dev/shm}
+        - name: exporter
+          volumeMounts:
+            - {name: dshm, mountPath: /dev/shm}

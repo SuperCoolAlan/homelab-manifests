@@ -42,6 +42,7 @@ patches:
         name: openvas-ingress-cert-fp-pki
   - path: exporter-patch.yaml
   - path: feed-sync-patch.yaml
+  - path: shm-patch.yaml
   # The first feed sync takes well over the chart's 600s, which would mark the rollout Degraded.
   - target:
       kind: Deployment
