@@ -48,6 +48,7 @@ blueprints:
     - authentik-blueprint-mealie
     - authentik-blueprint-cms
     - authentik-blueprint-immich
+    - authentik-blueprint-outposts
 
 # Disable the bundled PostgreSQL; authentik uses the CNPG cluster above.
 postgresql:

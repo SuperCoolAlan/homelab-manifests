@@ -1,0 +1,68 @@
+# Outpost configs. config replaces the whole dict, so every key is listed; "service" stays disabled because git owns those Services (outpost-services.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: authentik-blueprint-outposts
+  namespace: authentik
+data:
+  outposts.yaml: |
+    version: 1
+    metadata:
+      name: outposts
+    entries:
+      - model: authentik_outposts.outpost
+        identifiers:
+          name: ldap
+        attrs:
+          type: ldap
+          config:
+            authentik_host: https://auth.asandov.com/
+            authentik_host_browser: ""
+            authentik_host_insecure: false
+            container_image: null
+            docker_labels: null
+            docker_map_ports: true
+            docker_network: null
+            kubernetes_disabled_components: [service]
+            kubernetes_httproute_annotations: {}
+            kubernetes_httproute_parent_refs: []
+            kubernetes_image_pull_secrets: []
+            kubernetes_ingress_annotations: {}
+            kubernetes_ingress_class_name: null
+            kubernetes_ingress_path_type: null
+            kubernetes_ingress_secret_name: authentik-outpost-tls
+            kubernetes_json_patches: null
+            kubernetes_namespace: authentik
+            kubernetes_replicas: 1
+            kubernetes_service_type: ClusterIP
+            log_level: info
+            object_naming_template: ak-outpost-%(name)s
+            refresh_interval: minutes=5
+      - model: authentik_outposts.outpost
+        identifiers:
+          name: public-proxy
+        attrs:
+          type: proxy
+          config:
+            authentik_host: https://auth.asandov.com/
+            authentik_host_browser: ""
+            authentik_host_insecure: false
+            container_image: null
+            docker_labels: null
+            docker_map_ports: true
+            docker_network: null
+            kubernetes_disabled_components: [ingress, service]
+            kubernetes_httproute_annotations: {}
+            kubernetes_httproute_parent_refs: []
+            kubernetes_image_pull_secrets: []
+            kubernetes_ingress_annotations: {}
+            kubernetes_ingress_class_name: null
+            kubernetes_ingress_path_type: null
+            kubernetes_ingress_secret_name: authentik-outpost-tls
+            kubernetes_json_patches: null
+            kubernetes_namespace: authentik
+            kubernetes_replicas: 1
+            kubernetes_service_type: ClusterIP
+            log_level: info
+            object_naming_template: ak-outpost-%(name)s
+            refresh_interval: minutes=5

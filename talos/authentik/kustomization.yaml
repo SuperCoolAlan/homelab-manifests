@@ -18,6 +18,8 @@ resources:
   - resources/blueprint-mealie.yaml
   - resources/blueprint-cms.yaml
   - resources/blueprint-immich.yaml
+  - resources/blueprint-outposts.yaml
+  - resources/outpost-services.yaml
 
 generators:
   - secrets-generator.yaml

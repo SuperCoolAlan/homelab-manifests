@@ -1,0 +1,46 @@
+# authentik 2026.11's outpost controller renders these Services with no ports and deletes them on reconcile; it's told to skip them (blueprint-outposts.yaml), so git owns them.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ak-outpost-ldap
+  namespace: authentik
+  labels:
+    app.kubernetes.io/managed-by: goauthentik.io
+    app.kubernetes.io/name: authentik-outpost-ldap
+    goauthentik.io/outpost-name: ldap
+    goauthentik.io/outpost-type: ldap
+    goauthentik.io/outpost-uuid: 4007a7f1cf5b4604add6b256eac60c13
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/managed-by: goauthentik.io
+    app.kubernetes.io/name: authentik-outpost-ldap
+    goauthentik.io/outpost-name: ldap
+    goauthentik.io/outpost-type: ldap
+    goauthentik.io/outpost-uuid: 4007a7f1cf5b4604add6b256eac60c13
+  ports:
+    - {name: ldap, port: 389, targetPort: 3389, protocol: TCP}
+    - {name: ldaps, port: 636, targetPort: 6636, protocol: TCP}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ak-outpost-public-proxy
+  namespace: authentik
+  labels:
+    app.kubernetes.io/managed-by: goauthentik.io
+    app.kubernetes.io/name: authentik-outpost-proxy
+    goauthentik.io/outpost-name: public-proxy
+    goauthentik.io/outpost-type: proxy
+    goauthentik.io/outpost-uuid: ffea7dc50346468e86aeb0d0e2054ca3
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/managed-by: goauthentik.io
+    app.kubernetes.io/name: authentik-outpost-proxy
+    goauthentik.io/outpost-name: public-proxy
+    goauthentik.io/outpost-type: proxy
+    goauthentik.io/outpost-uuid: ffea7dc50346468e86aeb0d0e2054ca3
+  ports:
+    - {name: http, port: 9000, targetPort: 9000, protocol: TCP}
+    - {name: https, port: 9443, targetPort: 9443, protocol: TCP}
