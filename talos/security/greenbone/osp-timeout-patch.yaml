@@ -1,0 +1,26 @@
+# TEMPORARY (greenbone/gvmd#3253): gvm-libs >=23.16 hangs up on ospd-openvas after 32s, so VT sync never finishes; overlay the 23.15.0 libgvm_osp from gvmd 26.43.0.
+# The mount path is the library file name inside the gvmd image; delete this patch and the renovate.json5 hold together once upstream fixes it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openvas
+  namespace: greenbone
+spec:
+  template:
+    spec:
+      volumes:
+        - name: osp-lib
+          emptyDir: {}
+      initContainers:
+        - name: osp-lib
+          image: ghcr.io/greenbone/gvmd:26.43.0
+          imagePullPolicy: IfNotPresent
+          command: ["cp", "/usr/local/lib/libgvm_osp.so.23.15.0", "/osp-lib/libgvm_osp.so"]
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+          volumeMounts:
+            - {name: osp-lib, mountPath: /osp-lib}
+      containers:
+        - name: gvmd
+          volumeMounts:
+            - {name: osp-lib, mountPath: /usr/local/lib/libgvm_osp.so.23.20.1, subPath: libgvm_osp.so, readOnly: true}

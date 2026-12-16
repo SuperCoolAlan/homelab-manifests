@@ -43,6 +43,7 @@ patches:
   - path: exporter-patch.yaml
   - path: feed-sync-patch.yaml
   - path: shm-patch.yaml
+  - path: osp-timeout-patch.yaml
   # The first feed sync takes well over the chart's 600s, which would mark the rollout Degraded.
   - target:
       kind: Deployment
