@@ -42,7 +42,7 @@ webui:
       - maxmemory-policy allkeys-lru
     resources:
       requests:
-        memory: 2Gi
+        memory: 3Gi
       limits:
         memory: 6Gi
 

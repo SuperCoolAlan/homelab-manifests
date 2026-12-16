@@ -96,7 +96,7 @@ spec:
             failureThreshold: 30
           resources:
             requests:
-              memory: "1Gi"
+              memory: "2304Mi"
               cpu: "1000m"
             limits:
               # one of the three time-sliced slots; the 6 GB of VRAM is shared with jellyfin and looped-transcribe

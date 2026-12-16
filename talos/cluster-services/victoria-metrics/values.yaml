@@ -4,6 +4,9 @@
 # Grafana with SSO via Authentik
 grafana:
   enabled: true
+  resources:
+    requests:
+      memory: 512Mi
   replicas: 1  # Single replica for session affinity with OAuth
   revisionHistoryLimit: 5
   headlessService: true
@@ -105,7 +108,7 @@ vmsingle:
     resources:
       requests:
         cpu: 100m
-        memory: 256Mi
+        memory: 1536Mi
       limits:
         memory: 8Gi
 
@@ -124,7 +127,7 @@ vmagent:
     resources:
       requests:
         cpu: 50m
-        memory: 128Mi
+        memory: 448Mi
       limits:
         memory: 2Gi
 

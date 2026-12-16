@@ -68,7 +68,7 @@ spec:
           resources:
             requests:
               cpu: 100m
-              memory: 256Mi
+              memory: 1Gi
             limits:
               memory: 2Gi
               # Caps in-flight items in the writable layer; data/ can't be a volume, the image ships wget-at there.

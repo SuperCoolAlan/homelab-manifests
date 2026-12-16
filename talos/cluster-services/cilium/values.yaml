@@ -92,3 +92,8 @@ dashboards:
   namespace: monitoring
   annotations:
     grafana_folder: Cilium
+
+# Agent sits at 270-610Mi; with no request it is first in line when a node runs short of memory.
+resources:
+  requests:
+    memory: 640Mi

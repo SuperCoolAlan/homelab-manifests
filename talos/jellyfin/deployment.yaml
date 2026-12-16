@@ -120,7 +120,7 @@ spec:
           resources:
             requests:
               cpu: 500m
-              memory: 1Gi
+              memory: 2Gi
             limits:
               # Exactly one GPU — the 1660 Ti cannot be split, so if ollama or
               # wyoming-whisper ever move onto this node they contend for it

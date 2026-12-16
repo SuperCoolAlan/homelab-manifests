@@ -63,7 +63,7 @@ spec:
             requests:
               cpu: 50m
               # UniFi is a JVM plus MongoDB; it is memory-hungry at rest.
-              memory: 1Gi
+              memory: 1792Mi
             limits:
               memory: 4Gi
           # UniFi is slow to start — JVM plus Mongo plus schema checks. The

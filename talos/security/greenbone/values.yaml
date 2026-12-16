@@ -60,7 +60,7 @@ resources:
   pg-gvm:
     requests: {cpu: 100m, memory: 512Mi}
   openvasd:
-    requests: {cpu: 50m, memory: 256Mi}
+    requests: {cpu: 50m, memory: 1Gi}
   gsa:
     requests: {cpu: 20m, memory: 64Mi}
   redis-server:
