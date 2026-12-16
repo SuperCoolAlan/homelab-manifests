@@ -126,7 +126,7 @@ deployment:
     resources:
       requests:
         memory: "1Gi"
-        cpu: "500m"
+        cpu: "150m"
       limits:
         memory: "8Gi"
         cpu: "8000m"

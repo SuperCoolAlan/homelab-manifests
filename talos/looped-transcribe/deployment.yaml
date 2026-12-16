@@ -53,7 +53,7 @@ spec:
               drop: [ALL]
           resources:
             requests:
-              cpu: 500m
+              cpu: 200m
               memory: 2Gi
             limits:
               # one of the two time-sliced slots; the 6 GB of VRAM is shared with Jellyfin

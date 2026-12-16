@@ -34,7 +34,7 @@ configs:
 repoServer:
   resources:
     requests:
-      cpu: "250m"
+      cpu: "100m"
       memory: "256Mi"
     limits:
       memory: "1Gi"
@@ -162,7 +162,7 @@ controller:
     - --self-heal-timeout-seconds=5
   resources:
     requests:
-      cpu: "500m"
+      cpu: "250m"
       memory: "512Mi"
     limits:
       memory: "2Gi"

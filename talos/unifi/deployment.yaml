@@ -61,7 +61,7 @@ spec:
               mountPath: /usr/lib/unifi/logs
           resources:
             requests:
-              cpu: 250m
+              cpu: 50m
               # UniFi is a JVM plus MongoDB; it is memory-hungry at rest.
               memory: 1Gi
             limits:

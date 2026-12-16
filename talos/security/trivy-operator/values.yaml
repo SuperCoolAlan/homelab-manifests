@@ -10,6 +10,22 @@ trivy:
   # Applies to every scanner, so only skip paths that hold no package metadata.
   skipDirs: "**/yt_dlp/extractor,**/slapdtest/certs"
   skipFiles: "/etc/ssl/private/ssl-cert-snakeoil.key"
+  # One scan container per image in the target pod: at the chart's 100m a 13-image pod asks for 1.3 cores and never schedules on ramhaus.
+  resources:
+    requests:
+      cpu: 25m
+      memory: 100M
+    limits:
+      cpu: 500m
+      memory: 500M
+  server:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 512Mi
+      limits:
+        cpu: 1
+        memory: 1Gi
 
 operator:
   # Limit concurrent scan jobs for single-node cluster
