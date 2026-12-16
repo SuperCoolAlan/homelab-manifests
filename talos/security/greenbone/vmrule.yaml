@@ -8,9 +8,10 @@ spec:
     - name: greenbone.alerts
       rules:
         # Fires once per finding that wasn't there 2 days ago, so a weekly scan pings only what changed.
+        # Pod IPs change on every restart, so Pod network findings would re-fire as new each week; they stay on the dashboard.
         - alert: GreenboneNewFinding
           expr: |
-            max by (task, host, hostname, port, name, cve) (greenbone_result_severity >= 7)
+            max by (task, host, hostname, port, name, cve) (greenbone_result_severity{task!="Pod network"} >= 7)
               unless max by (task, host, hostname, port, name, cve) (greenbone_result_severity offset 2d)
           labels:
             severity: warning

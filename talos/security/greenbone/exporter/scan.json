@@ -3,19 +3,33 @@
   "port_list": "All IANA assigned TCP",
   "scanner": "OpenVAS Default",
   "alive_test": "ICMP & TCP-ACK Service Ping",
+  "schedule": "weekly-saturday",
   "preferences": {
     "max_hosts": "4",
     "max_checks": "3"
   },
-  "schedule": {
-    "name": "weekly-saturday",
-    "dtstart": "20261031T060000Z",
-    "rrule": "FREQ=WEEKLY;BYDAY=SA",
-    "timezone": "America/Chicago"
-  },
-  "targets": [
+  "port_lists": [
+    {
+      "name": "Common UDP services",
+      "port_range": "U:53,67-69,111,123,137-138,161-162,500,514,520,623,1194,1434,1900,2049,3478,4500,5060,5353,5683,10001,11211,17185,47808,51820"
+    }
+  ],
+  "schedules": [
+    {"name": "weekly-saturday", "dtstart": "20261031T060000Z", "rrule": "FREQ=WEEKLY;BYDAY=SA", "timezone": "America/Chicago"},
+    {"name": "weekly-sunday", "dtstart": "20261220T070000Z", "rrule": "FREQ=WEEKLY;BYDAY=SU", "timezone": "America/Chicago"},
+    {"name": "daily", "dtstart": "20261217T110000Z", "rrule": "FREQ=DAILY", "timezone": "America/Chicago"}
+  ],
+  "tasks": [
     {"name": "LAN", "hosts": ["10.0.1.0/24"]},
     {"name": "IoT VLAN", "hosts": ["10.0.67.0/24"], "exclude_hosts": ["10.0.67.1"]},
-    {"name": "LoadBalancer VIPs", "hosts": ["10.0.7.200-10.0.7.210"]}
+    {"name": "LoadBalancer VIPs", "hosts": ["10.0.7.200-10.0.7.210"]},
+
+    {"name": "LAN UDP", "hosts": ["10.0.1.0/24"], "port_list": "Common UDP services", "schedule": "weekly-sunday"},
+    {"name": "IoT VLAN UDP", "hosts": ["10.0.67.0/24"], "exclude_hosts": ["10.0.67.1"], "port_list": "Common UDP services", "schedule": "weekly-sunday"},
+    {"name": "Pod network", "hosts": ["10.244.0.0/24", "10.244.1.0/24"], "schedule": "weekly-sunday"},
+
+    {"name": "LAN CVE", "target": "LAN", "scanner": "CVE", "schedule": "daily", "preferences": null},
+    {"name": "IoT VLAN CVE", "target": "IoT VLAN", "scanner": "CVE", "schedule": "daily", "preferences": null},
+    {"name": "LoadBalancer VIPs CVE", "target": "LoadBalancer VIPs", "scanner": "CVE", "schedule": "daily", "preferences": null}
   ]
 }

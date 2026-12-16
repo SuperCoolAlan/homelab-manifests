@@ -55,46 +55,62 @@ def ical(schedule):
 
 def reconcile(gmp, cfg):
     """Create-only: an existing object with the same name is left as is."""
-    config_id = ids_by_name(gmp.get_scan_configs(filter_string="rows=-1"), "config").get(cfg["scan_config"])
-    port_list_id = ids_by_name(gmp.get_port_lists(filter_string="rows=-1"), "port_list").get(cfg["port_list"])
-    scanner_id = ids_by_name(gmp.get_scanners(filter_string="rows=-1"), "scanner").get(cfg["scanner"])
-    if not (config_id and port_list_id and scanner_id):
+    configs = ids_by_name(gmp.get_scan_configs(filter_string="rows=-1"), "config")
+    port_lists = ids_by_name(gmp.get_port_lists(filter_string="rows=-1"), "port_list")
+    scanners = ids_by_name(gmp.get_scanners(filter_string="rows=-1"), "scanner")
+    if not (cfg["scan_config"] in configs and cfg["port_list"] in port_lists and cfg["scanner"] in scanners):
         # Scan configs and port lists arrive with the feed, which can take hours on first start.
         print("feed objects not loaded yet; skipping reconcile", flush=True)
         return 0
 
-    schedule = cfg["schedule"]
-    schedule_id = ids_by_name(gmp.get_schedules(filter_string="rows=-1"), "schedule").get(schedule["name"])
-    if not schedule_id:
-        schedule_id = gmp.create_schedule(schedule["name"], ical(schedule), schedule["timezone"], comment=MANAGED).get("id")
-        print(f"created schedule {schedule['name']}", flush=True)
+    for port_list in cfg.get("port_lists", []):
+        if port_list["name"] not in port_lists:
+            port_lists[port_list["name"]] = gmp.create_port_list(port_list["name"], port_list["port_range"], comment=MANAGED).get("id")
+            print(f"created port list {port_list['name']}", flush=True)
+
+    schedules = ids_by_name(gmp.get_schedules(filter_string="rows=-1"), "schedule")
+    for schedule in cfg["schedules"]:
+        if schedule["name"] not in schedules:
+            schedules[schedule["name"]] = gmp.create_schedule(schedule["name"], ical(schedule), schedule["timezone"], comment=MANAGED).get("id")
+            print(f"created schedule {schedule['name']}", flush=True)
 
     targets = ids_by_name(gmp.get_targets(filter_string="rows=-1"), "target")
     tasks = ids_by_name(gmp.get_tasks(filter_string="rows=-1"), "task")
-    for target in cfg["targets"]:
-        name = target["name"]
-        if name not in targets:
-            targets[name] = gmp.create_target(
-                name,
-                hosts=target["hosts"],
-                exclude_hosts=target.get("exclude_hosts") or None,
+    complete = 1
+    for entry in cfg["tasks"]:
+        # Top-level keys are the defaults; a task overrides any of them.
+        task = {**cfg, **entry}
+        name = task["name"]
+        # "target" reuses another task's target, so a second task on the same hosts needs no duplicate.
+        target_name = task.get("target", name)
+        ids = (configs.get(task["scan_config"]), port_lists.get(task["port_list"]), scanners.get(task["scanner"]), schedules.get(task["schedule"]))
+        if not all(ids) or (target_name not in targets and "hosts" not in entry):
+            print(f"task {name}: a scan config, port list, scanner, schedule or target it names does not exist; skipping", flush=True)
+            complete = 0
+            continue
+        config_id, port_list_id, scanner_id, schedule_id = ids
+        if target_name not in targets:
+            targets[target_name] = gmp.create_target(
+                target_name,
+                hosts=task["hosts"],
+                exclude_hosts=task.get("exclude_hosts") or None,
                 port_list_id=port_list_id,
-                alive_test=cfg["alive_test"],
+                alive_test=task["alive_test"],
                 comment=MANAGED,
             ).get("id")
-            print(f"created target {name}", flush=True)
+            print(f"created target {target_name}", flush=True)
         if name not in tasks:
             gmp.create_task(
                 name,
                 config_id,
-                targets[name],
+                targets[target_name],
                 scanner_id,
                 schedule_id=schedule_id,
-                preferences=cfg.get("preferences"),
+                preferences=task.get("preferences"),
                 comment=MANAGED,
             )
             print(f"created task {name}", flush=True)
-    return 1
+    return complete
 
 
 def collect_feeds(gmp):
