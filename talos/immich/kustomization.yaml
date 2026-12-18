@@ -13,6 +13,7 @@ resources:
   - resources/volsync-photos.yaml
   - resources/ingress.yaml
   - resources/cloudflare-ingress.yaml
+  - resources/valkey-networkpolicy.yaml
 
 generators:
   - secrets-generator.yaml

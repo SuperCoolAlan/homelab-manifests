@@ -32,7 +32,12 @@ webui:
             pathType: Prefix
   # Events never expire without this; redis keeps them all in RAM.
   ttl: 2w
+  # Later envFrom wins, so this secret's FALCOSIDEKICK_UI_REDIS_PASSWORD replaces the placeholder below.
+  existingSecret: falcosidekick-ui-redis-auth
   redis:
+    # Any non-empty value turns on the chart's auth wiring; the real password is in secrets/ui-redis.enc.yaml.
+    password: from-existing-secret
+    existingSecret: falcosidekick-ui-redis-auth
     storageEnabled: true
     storageClass: fast-array
     storageSize: 10Gi
