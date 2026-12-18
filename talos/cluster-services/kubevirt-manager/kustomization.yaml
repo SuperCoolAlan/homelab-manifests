@@ -8,3 +8,4 @@ namespace: kubevirt-manager
 resources:
   - https://raw.githubusercontent.com/kubevirt-manager/kubevirt-manager/v1.5.4/kubernetes/bundled.yaml
   - ingress.yaml
+  - networkpolicy.yaml
