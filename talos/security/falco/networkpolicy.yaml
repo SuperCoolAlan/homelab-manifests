@@ -1,0 +1,26 @@
+# The UI serves its login over plain HTTP; only Traefik (TLS) and falcosidekick's event feed may reach it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: falcosidekick-ui
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: falcosidekick
+      app.kubernetes.io/component: ui
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: falcosidekick
+              app.kubernetes.io/component: core
+      ports:
+        - port: 2802
+          protocol: TCP

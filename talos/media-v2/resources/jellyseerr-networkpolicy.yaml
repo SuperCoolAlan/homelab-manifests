@@ -1,0 +1,22 @@
+# Seerr serves its login over plain HTTP; only Traefik (TLS) may reach it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jellyseerr
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: jellyseerr
+      app.kubernetes.io/name: seerr-chart
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - port: 5055
+          protocol: TCP
