@@ -126,7 +126,7 @@ spec:
           # Monero tags are 4-component (v0.18.5.1), which docker versioning
           # does not parse - loose does.
           # renovate: datasource=docker depName=ghcr.io/sethforprivacy/simple-monerod versioning=loose
-          image: ghcr.io/sethforprivacy/simple-monerod:v0.18.5.4@sha256:5e00b957e3a782723dcbdd4f517da709feff1ab3cec04cfcc55fba7f1002b4ee
+          image: ghcr.io/sethforprivacy/simple-monerod:v0.18.5.5@sha256:643dd99132ca1455d1825d612b99a346b676039529f3cccbfcdbd040b9d03c23
           # Bypass the image's /entrypoint.sh, which ends in `exec fixuid -q
           # monerod --non-interactive "$@"`. fixuid is setuid-root and needs
           # NoNewPrivileges disabled, so it aborts under
