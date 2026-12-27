@@ -20,6 +20,9 @@
   prHourlyLimit: 0,
   labels: ['dependencies'],
 
+  // validate.yml pushes README/vendored-chart commits onto PR branches; without this Renovate treats them as human edits and stops managing the PR.
+  gitIgnoredAuthors: ['41898282+github-actions[bot]@users.noreply.github.com'],
+
   packageRules: [
     {
       matchManagers: ['kustomize'],
