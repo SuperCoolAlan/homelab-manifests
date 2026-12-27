@@ -134,7 +134,7 @@ agent:
     - source: victorialogs
       mode: tail
       url: http://victoria-logs-victoria-logs-single-server.monitoring.svc:9428
-      query: 'kubernetes.pod_namespace:"media-v2" kubernetes.pod_labels.app.kubernetes.io/name:"jellyseerr"'
+      query: 'kubernetes.pod_namespace:"media-v2" kubernetes.pod_labels.app.kubernetes.io/instance:"jellyseerr"'
       max_failure_duration: 10m
       labels:
         type: jellyseerr

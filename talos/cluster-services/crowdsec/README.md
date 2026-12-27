@@ -59,7 +59,7 @@ its LAPI through that host's WireGuard peer pod. Box-level details:
 | sshd (all four Oracle hosts) | journald, each host's engine | working: 130 to 230 brute-force alerts a week per host |
 | Jellyfin | `type: jellyfin` | lines arrive; verified end to end at rollout with a real client IP |
 | Immich | `type: immich` | lines arrive; logs the real client IP natively |
-| Jellyseerr | `type: jellyseerr` | **broken**: reads no lines, see Known issues |
+| Jellyseerr | `type: jellyseerr` | lines arrive; parser untested against Seerr, see Known issues |
 | Authentik | `type: authentik` | **broken**: reads every line, parses none, see Known issues |
 | nginx (signal-proxy) | none | **not acquired**: the `crowdsecurity/nginx` collection is installed but no nginx log is read |
 
@@ -202,12 +202,10 @@ Best path is probably to skip VictoriaLogs for Authentik entirely: Authentik
 webhook notification transport → CrowdSec `http` datasource, which carries
 the real IP and structured fields directly.
 
-### Jellyseerr detection reads nothing
+### Jellyseerr detection untested
 
-The acquisition query selects pods labelled `app.kubernetes.io/name: jellyseerr`.
-Since the move to the Seerr chart the pods carry `name: seerr-chart` and
-`instance: jellyseerr`, so the query matches no logs (the `instance` label matches
-about 110k lines a week). Selecting on `instance` fixes the feed. Whether the
+The acquisition selects the Seerr pods by `app.kubernetes.io/instance: jellyseerr`
+(the Seerr chart's `name` label is `seerr-chart`). Whether the
 `LePresidente/jellyseerr` parser still matches Seerr's failed-login lines is
 untested. Seerr authenticates against Jellyfin, so the jellyfin scenarios cover
 most of that surface meanwhile.
@@ -216,7 +214,7 @@ most of that surface meanwhile.
 
 - [ ] **Fix Authentik detection** (above). Highest-value gap — Authentik is the
       front door to everything.
-- [ ] **Fix the Jellyseerr acquisition query** (above), then test a failed login.
+- [ ] **Test a failed Seerr login** against the jellyseerr parser (above).
 - [ ] **Fill `trusted-admin` on the four Oracle engines** (see Lockout recovery).
 - [ ] **Lift the apt holds on the Oracle hosts.** They were set to keep agents at
       or below a central LAPI's version. Each host now runs its own LAPI, so the

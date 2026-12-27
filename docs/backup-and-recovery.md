@@ -22,11 +22,11 @@ application-aware backup (barman-cloud / pg_dump) for DBs.
 
 | Bucket | Purpose | B2 keyID | Key capability | Where the secret lives |
 |---|---|---|---|---|
-| `asandov-cnpg` | CNPG `ObjectStore` destination (plugin-barman-cloud) | `004b93bd8d0e47d0000000003` | scoped write | `talos/immich/secrets/b2-asandov-cnpg-credentials.enc.yaml` |
+| `asandov-cnpg` | CNPG `ObjectStore` destination (plugin-barman-cloud) | `...000000003` | scoped write | `talos/immich/secrets/b2-asandov-cnpg-credentials.enc.yaml` |
 | `asandov-volsync` | VolSync restic repos, one prefix per source (`immich-photos/`) | see secret | read + write + delete (prune) | `talos/immich/secrets/immich-photos-restic.enc.yaml` |
-| `asandov-truenas` | **Legacy, no longer written.** Restic repo of the photo library, 30 daily snapshots 2026-07-01 → 07-30 | `004b93bd8d0e47d0000000004` | scoped write + listAllBucketNames | not in this repo |
+| `asandov-truenas` | **Legacy, no longer written.** Restic repo of the photo library, 30 daily snapshots 2026-07-01 → 07-30 | `...000000004` | scoped write + listAllBucketNames | not in this repo |
 
-The original `immich-asandov` bucket + its app key `004b93bd8d0e47d0000000001`
+The original `immich-asandov` bucket + its app key `...000000001`
 were deleted on 2026-04-22 after the new buckets took over. No live
 references remain — don't recreate it.
 
@@ -70,7 +70,7 @@ Immich login already goes through Authentik OIDC (`talos/authentik/resources/blu
 | 2026-03-15 19:39 | Last successful Immich photo ingest (last new file in `/data/thumbs` + `/data/encoded-video`) | filesystem mtimes |
 | 2026-03-15 19:28 | Last VolSync Restic snapshot to B2 | restic snapshot list |
 | 2026-03-16 01:07 – 01:29 | **12 CNPG base backups in 22 minutes** (~2 min apart) — CNPG operator reconcile-storm or retry loop, origin never identified (logs gone) | B2 object timestamps (since deleted) |
-| 2026-03-16 01:40 | Last successful WAL archive (`000000010000000700000008`). Pipeline stops. | B2 object timestamps (since deleted) |
+| 2026-03-16 01:40 | Last successful WAL archive (`...700000008`). Pipeline stops. | B2 object timestamps (since deleted) |
 | ~2026-03-22 | Full cluster tear-down and redeploy. CNPG operator recreated (helm, chart `cloudnative-pg-0.27.0`). Static NFS PVs hand-rebound to pre-existing TrueNAS paths. | deployment creationTimestamp |
 | 2026-03-27 | `monitoring` namespace recreated (Victoria Metrics/Logs rebuilt). Pre-incident log retention lost. | namespace creationTimestamp |
 | 2026-03-28 | Stray `cnpg-controller-manager` deployment appears (bare manifest install, not ArgoCD/Helm). Not cleaned up. | deployment creationTimestamp |
