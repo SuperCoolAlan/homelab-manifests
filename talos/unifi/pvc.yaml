@@ -18,6 +18,21 @@ spec:
     requests:
       storage: 20Gi
 ---
+# UniFi 10 data (bundled MongoDB 8), restored from a .unf: MongoDB 8 cannot open the 3.6 store in unifi-data.
+# unifi-data stays declared as the 9.5.21 rollback; removing it from git makes ArgoCD prune the volume.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: unifi-data-v10
+  namespace: unifi
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: fast-array
+  resources:
+    requests:
+      storage: 20Gi
+---
 # The controller's TLS keystore. Small, but worth persisting: without it UniFi
 # regenerates a self-signed cert on every pod restart. Nothing validates it
 # (devices don't, and the browser UI is fronted by traefik with a real

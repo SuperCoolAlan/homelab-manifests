@@ -37,11 +37,6 @@
       allowedVersions: '<14',
     },
     {
-      // UniFi 10 bundles MongoDB 8, which can't open this controller's older database in place; needs a backup/restore migration first.
-      matchPackageNames: ['goofball222/unifi'],
-      allowedVersions: '<10',
-    },
-    {
       // argocd 3.5 ships Helm 4, and the ksops-provided kustomize still runs `helm version -c`, so every helmCharts app fails to render.
       matchPackageNames: ['quay.io/argoproj/argocd'],
       allowedVersions: '<3.5',

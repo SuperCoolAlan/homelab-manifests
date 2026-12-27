@@ -36,7 +36,7 @@ spec:
           # into the same or a newer version, so upgrade deliberately.
           # This image bundles MongoDB; there is no separate database pod.
           # renovate: datasource=docker depName=goofball222/unifi
-          image: goofball222/unifi:9.5.21
+          image: goofball222/unifi:10.6.109
           ports:
             - name: inform
               containerPort: 8080
@@ -87,7 +87,7 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim:
-            claimName: unifi-data
+            claimName: unifi-data-v10
         - name: cert
           persistentVolumeClaim:
             claimName: unifi-cert
