@@ -37,6 +37,8 @@ spec:
       ports:
         - port: lapi
           protocol: TCP
+        - port: metrics
+          protocol: TCP
 ---
 # WireGuard UDP is the only egress; LAPI traffic rides inside it.
 apiVersion: networking.k8s.io/v1

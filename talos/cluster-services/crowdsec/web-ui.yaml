@@ -10,7 +10,7 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      storage: 1Gi
+      storage: 24Gi
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -76,7 +76,7 @@ spec:
               value: crowdsec-web-ui
             - name: CONFIG_INSTANCES_0_LAPI_AUTH_PASSWORD_FILE
               value: /run/secrets/crowdsec-web-ui/lapi-password-cluster
-            # Raw CrowdSec /metrics endpoints (not a PromQL API); the Oracle engines bind theirs to localhost.
+            # Raw CrowdSec /metrics endpoints (not a PromQL API); the Oracle ones ride the crowdsec-lapi-tunnel pods.
             - name: CONFIG_INSTANCES_0_METRICS_0_ID
               value: lapi
             - name: CONFIG_INSTANCES_0_METRICS_0_NAME
@@ -95,6 +95,8 @@ spec:
               value: oracle-jellyfin-jumphost
             - name: CONFIG_INSTANCES_1_LAPI_URL
               value: http://jelly.crowdsec-lapi-tunnel.svc.cluster.local:8080
+            - name: CONFIG_INSTANCES_1_METRICS_0_URL
+              value: http://jelly.crowdsec-lapi-tunnel.svc.cluster.local:6060/metrics
             - name: CONFIG_INSTANCES_1_LAPI_AUTH_USERNAME
               value: crowdsec-web-ui
             - name: CONFIG_INSTANCES_1_LAPI_AUTH_PASSWORD_FILE
@@ -105,6 +107,8 @@ spec:
               value: oracle-monero-jumphost
             - name: CONFIG_INSTANCES_2_LAPI_URL
               value: http://monero.crowdsec-lapi-tunnel.svc.cluster.local:8080
+            - name: CONFIG_INSTANCES_2_METRICS_0_URL
+              value: http://monero.crowdsec-lapi-tunnel.svc.cluster.local:6060/metrics
             - name: CONFIG_INSTANCES_2_LAPI_AUTH_USERNAME
               value: crowdsec-web-ui
             - name: CONFIG_INSTANCES_2_LAPI_AUTH_PASSWORD_FILE
@@ -115,6 +119,8 @@ spec:
               value: oracle-snowflake-jumphost
             - name: CONFIG_INSTANCES_3_LAPI_URL
               value: http://snowflake.crowdsec-lapi-tunnel.svc.cluster.local:8080
+            - name: CONFIG_INSTANCES_3_METRICS_0_URL
+              value: http://snowflake.crowdsec-lapi-tunnel.svc.cluster.local:6060/metrics
             - name: CONFIG_INSTANCES_3_LAPI_AUTH_USERNAME
               value: crowdsec-web-ui
             - name: CONFIG_INSTANCES_3_LAPI_AUTH_PASSWORD_FILE
@@ -125,6 +131,8 @@ spec:
               value: oracle-signal-proxy
             - name: CONFIG_INSTANCES_4_LAPI_URL
               value: http://signal.crowdsec-lapi-tunnel.svc.cluster.local:8080
+            - name: CONFIG_INSTANCES_4_METRICS_0_URL
+              value: http://signal.crowdsec-lapi-tunnel.svc.cluster.local:6060/metrics
             - name: CONFIG_INSTANCES_4_LAPI_AUTH_USERNAME
               value: crowdsec-web-ui
             - name: CONFIG_INSTANCES_4_LAPI_AUTH_PASSWORD_FILE

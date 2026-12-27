@@ -170,6 +170,9 @@ Banned → 403, clean → 200.
   Authentik's JSON and CrowdSec only receives `_msg`, so the acquisition query
   filters to failed logins and `format`s the fields back into the JSON that
   `firix/authentik-logs` reads. Add a field there if the parser starts using one.
+- **Web UI metrics read each engine's raw `/metrics`**, not VictoriaMetrics. The
+  Oracle engines listen on `0.0.0.0:6060`; only each host's INPUT rule for its
+  tunnel peer (next to the 8080 one) keeps that private.
 - **LAN logins never produce decisions.** Through `*.local.asandov.com` the apps
   see a pod IP, which the private-range whitelist drops. Only the tunnel route
   carries the real client address.
@@ -182,9 +185,6 @@ Banned → 403, clean → 200.
 
 ## Todo / investigate later
 
-- [ ] **Web UI metrics for the Oracle engines.** The cluster's two endpoints are
-      wired in `web-ui.yaml`; the hosts bind `/metrics` to localhost, so they
-      need a listener on the WireGuard side and a port on the tunnel pods.
 - [ ] **AppSec / WAF.** Unlocked because traefik sits in the request path;
       the bouncer plugin already speaks it (`crowdsecAppsecEnabled`). Blocks
       individual malicious requests (SQLi/XSS, CVE virtual patching) rather
