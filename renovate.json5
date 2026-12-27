@@ -68,7 +68,7 @@
     {
       // Renovate merges these itself once `validate` is green (main has no branch protection, so GitHub auto-merge is unavailable).
       // rebaseWhen stays 'conflicted': the default rebases on every push to main, and a rebased PR waits another run for checks.
-      matchUpdateTypes: ['minor', 'patch'],
+      matchUpdateTypes: ['minor', 'patch', 'digest'],
       automerge: true,
       platformAutomerge: false,
       rebaseWhen: 'conflicted',
@@ -97,6 +97,18 @@
         'ghcr.io/sethforprivacy/simple-monerod', 'ghcr.io/sethforprivacy/p2pool',
       ],
       automerge: false,
+    },
+    {
+      // Patches carry the security fixes, so gated packages take them unattended. Left fully manual: cilium and argo-cd (a bad one cuts off the fix path) and monerod/p2pool.
+      matchPackageNames: [
+        'metallb', 'traefik', 'cert-manager', 'cloudflare/cloudflared', 'authentik',
+        'cloudnative-pg', 'volsync', 'dxflrs/garage',
+        'immich', 'ghcr.io/immich-app/immich-server', 'jellyfin/jellyfin', 'goofball222/unifi',
+        'ghcr.io/greenbone/gsa', 'ghcr.io/greenbone/gvmd', 'ghcr.io/greenbone/openvas-scanner',
+        'nvidia-device-plugin', 'ghcr.io/blakeblackshear/frigate', 'registry.k8s.io/kubectl',
+      ],
+      matchUpdateTypes: ['patch'],
+      automerge: true,
     },
     {
       // Majors get their own PR and a loud label — read the release notes

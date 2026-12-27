@@ -2,10 +2,10 @@ name: Renovate
 
 on:
   schedule:
-    # Daily 08:00 UTC — update sweep
-    - cron: '0 8 * * *'
-    # Second pass: automerge needs a run after `validate` has finished on the PRs the sweep opened.
-    - cron: '0 10 * * *'
+    # Every 6 hours — update sweep
+    - cron: '0 */6 * * *'
+    # Second pass an hour later: automerge needs a run after `validate` has finished on the PRs the sweep opened.
+    - cron: '0 1-23/6 * * *'
   workflow_dispatch:
     inputs:
       logLevel:
