@@ -309,7 +309,7 @@ Other apps are listed explicitly, and the comment above each entry becomes its n
 |---|---|
 | [backup-and-recovery.md](docs/backup-and-recovery.md) | what is backed up, where, and how to restore |
 | [oracle-wireguard-jumphost.md](docs/oracle-wireguard-jumphost.md) | Oracle boxes, WireGuard, egress budget |
-| [crowdsec-plan.md](docs/crowdsec-plan.md) | CrowdSec phases ([operating it](talos/cluster-services/crowdsec/README.md)) |
+| [crowdsec-plan.md](docs/crowdsec-plan.md) | CrowdSec design and rollout ([operating it](talos/cluster-services/crowdsec/README.md)) |
 | [metallb-bgp-hairpin.md](docs/metallb-bgp-hairpin.md) | BGP LoadBalancer IPs and LAN hairpin |
 | [renovate-ci.md](docs/renovate-ci.md) | Renovate and PR validation |
 | [auto-patching.md](docs/auto-patching.md) | which updates merge unattended, and how to hold one back |

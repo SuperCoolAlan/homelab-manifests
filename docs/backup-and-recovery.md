@@ -1,7 +1,7 @@
 # Backup & Recovery
 
-Backup layering, B2 buckets, retention, current state, and the TODO
-list for follow-up work after the 2026-04-21 Immich recovery.
+Backup layering, B2 buckets, retention, current state, open items, and the
+recovery playbooks.
 
 ## Layered model
 
@@ -56,27 +56,11 @@ each week, it is rebuildable from `docs/oracle-wireguard-jumphost.md`) so the to
 peaks at 5. A manual backup before risky changes fits on Tue/Thu/Sat/Sun only.
 Don't align the days or use bronze/silver/gold (they retain 12+ backups each).
 
-## TODOs
+## Open items
 
-### Done during the 2026-04-21 → 2026-04-22 recovery + cleanup
+- [ ] Verify a restore from `asandov-volsync/immich-photos`, then retire `asandov-truenas` and `truenas/secrets/`.
 
-- [x] Recover Immich DB from `immich-asandov/cnpg/` (barman PITR to ~2026-03-16 01:40 UTC, 3907 live assets)
-- [x] Reset admin password via `immich-admin reset-admin-password`
-- [x] Re-point ongoing CNPG backup to new `asandov-cnpg` bucket; manual base backup confirmed
-- [x] Create TrueNAS cloud_backup task + seed run (finished successfully; 20.83 GiB in restic repo, 2 snapshots)
-- [x] Create TrueNAS periodic ZFS snapshot tasks (immich-photos + media/nfs/v)
-- [x] SOPS-encrypt restic password DR artifact
-- [x] Disable Immich in-app nightly DB dumps (user handled in admin UI)
-- [x] Fix CNPG `ScheduledBackup` cron to 6-field form (`0 0 2 * * *`) — was firing hourly
-- [x] Delete VolSync `ReplicationSource immich-library-backup` + manifest + old secret
-- [x] Drop `externalClusters` block from `cnpg-cluster.yaml`; live cluster patched to match
-- [x] Delete k8s Secrets `cnpg-b2-credentials` and `volsync-restic-b2`
-- [x] Delete B2 bucket `immich-asandov` and its app key `...000000001`
-- [x] Wipe `/data/backups/*.sql.gz` on the `immich-library` PVC (≈ 414 MiB reclaimed; 14 pre-recovery dumps)
-- [x] Resolve the 2026-03-16 WAL archiver incident — origin precedes the full-cluster tear-down and redeploy (see "Incident timeline" below). No further forensics possible since the observability stack was rebuilt along with the cluster.
-- [x] Delete the zombie `cnpg-controller-manager` deployment in `cnpg-system` (plus its `cnpg-manager` SA, ClusterRole, and ClusterRoleBinding). Helm-managed `cnpg-cloudnative-pg` is now the sole operator.
-- [x] Migrate Immich CNPG from in-tree `spec.backup.barmanObjectStore` to plugin-barman-cloud v0.12.0. Plugin manifest vendored at `talos/cluster-services/cnpg-operator/charts/plugin-barman-cloud/v0.12.0/manifest.yaml`. New `ObjectStore immich-postgres-store` + `spec.plugins` wired up; ScheduledBackup switched to `method: plugin`. Verified with manual backup `20260422T202035`.
-- [x] Fix `immich-postgres-app` secret `username` field (`app` → `immich`) to match Cluster's `bootstrap.initdb.owner`. CNPG instance-manager was spamming reconciler errors rotating the password until the fields agreed.
+Immich login already goes through Authentik OIDC (`talos/authentik/resources/blueprint-immich.yaml`), and ArgoCD auto-sync is on for `immich` like every other app.
 
 ## Incident timeline (2026-03-16 → 2026-04-22)
 
@@ -94,12 +78,6 @@ Don't align the days or use bronze/silver/gold (they retain 12+ backups each).
 | 2026-04-21 | Incident recovery: barman PITR from `immich-asandov/cnpg/` into new local PV; password reconciled; backup re-pointed at new `asandov-cnpg` bucket; TrueNAS cloud_backup stood up for photos. | this doc |
 | 2026-04-22 | Cleanup: ScheduledBackup cron fixed (6-field), stale secrets + VolSync retired, `immich-asandov` bucket deleted, old pg_dumps wiped. | this doc |
 | 2026-04-22 (later) | CNPG backup migrated to plugin-barman-cloud v0.12.0. `spec.backup.barmanObjectStore` removed; `ObjectStore` CR + `spec.plugins` in place. Primary restarted once to inject the sidecar. Manual backup `20260422T202035` confirmed the new path writes to `asandov-cnpg`. | this doc |
-
-### Deferred (after this cleanup)
-
-- [ ] Set up Authentik OIDC for Immich login (waiting on Authentik stability)
-- [ ] Verify a restore from `asandov-volsync/immich-photos`, then retire `asandov-truenas` and `truenas/secrets/`
-- [ ] Keep ArgoCD auto-sync **off** for `immich` — per user policy, never auto-enable
 
 ## Recovery playbooks
 
