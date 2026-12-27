@@ -120,7 +120,8 @@ agent:
     - source: victorialogs
       mode: tail
       url: http://victoria-logs-victoria-logs-single-server.monitoring.svc:9428
-      query: 'kubernetes.pod_namespace:"authentik" kubernetes.pod_labels.app.kubernetes.io/name:"authentik"'
+      # The VL collector flattens Authentik's JSON into fields and the datasource passes only _msg, so the pipes rebuild the line firix/authentik-logs parses.
+      query: 'kubernetes.pod_namespace:"authentik" kubernetes.pod_labels.app.kubernetes.io/name:"authentik" action:in(login_failed,invalid_identifier) | extract `<ts>Z` from _time | format `{"action":<q:action>,"client_ip":<q:client_ip>,"timestamp":<q:ts>,"identifier":<q:identifier>,"context":{"username":<q:context.username>}}` as _msg'
       max_failure_duration: 10m
       labels:
         type: authentik
