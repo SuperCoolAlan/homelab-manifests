@@ -5,8 +5,9 @@ Automated dependency updates and pre-merge validation for this repo.
 ## What runs
 
 ### Renovate (`.github/workflows/renovate.yml`)
-Self-hosted Renovate runs weekly (Saturday 08:00 UTC, or manually via
-*Run workflow*). Config lives in `renovate.json5`. It opens PRs for:
+Self-hosted Renovate runs every 6 hours (or manually via *Run workflow*).
+Config lives in `renovate.json5`. Which PRs it then merges by itself is in
+[auto-patching.md](auto-patching.md). It opens PRs for:
 
 - **Helm chart versions** — every `helmCharts[].version` in a
   `kustomization.yaml` (kustomize manager).

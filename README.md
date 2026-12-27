@@ -21,7 +21,7 @@ Live health comes from [Gatus at status.asandov.com](https://status.asandov.com)
 | Lab DNS | ![](https://status.asandov.com/api/v1/endpoints/infrastructure_lab-dns/health/badge.svg) | ![](https://status.asandov.com/api/v1/endpoints/infrastructure_lab-dns/uptimes/7d/badge.svg) |
 
 - **Validate manifests** renders every kustomization on each PR, checks it with kubeconform, and posts the rendered diff against `main`.
-- **Renovate** runs weekly and opens PRs for Helm charts, annotated images and GitHub Actions ([docs/renovate-ci.md](docs/renovate-ci.md)).
+- **Renovate** runs every 6 hours, opens PRs for Helm charts, annotated images and GitHub Actions, and merges most minor, patch and digest updates itself once validation passes ([docs/auto-patching.md](docs/auto-patching.md)).
 - Sync state per app lives in Argo CD; alerts go to Discord through VMAlert and Alertmanager.
 
 ## Architecture
@@ -286,7 +286,7 @@ Backups: CNPG barman and VolSync restic go to Backblaze B2, and the Oracle boxes
 ### Network and access
 
 - **OPNsense**: router, firewall and DNS. ExternalDNS writes local records; MetalLB peers with it over iBGP ([docs/metallb-bgp-hairpin.md](docs/metallb-bgp-hairpin.md)).
-- **Cilium**: CNI, with Hubble at `hubble.local` ([docs/cilium-migration.md](docs/cilium-migration.md)).
+- **Cilium**: CNI, with Hubble at `hubble.local`.
 - **Traefik**: `*.asandov.local` behind Authentik forward-auth, plus a tunnel entrypoint that fronts Cloudflare Tunnel hosts through the CrowdSec bouncer.
 - **Oracle jumphosts**: public Jellyfin and Immich (off Cloudflare, which caps uploads at 100 MB), monerod P2P, Tor Snowflake, bridge and Conduit, and a Signal TLS proxy. Each connects home over WireGuard and runs its own CrowdSec engine, node-exporter and journald shipping ([docs/oracle-wireguard-jumphost.md](docs/oracle-wireguard-jumphost.md)).
 - **Twingate**: remote private access to the LAN.
@@ -310,9 +310,9 @@ Other apps are listed explicitly, and the comment above each entry becomes its n
 | [backup-and-recovery.md](docs/backup-and-recovery.md) | what is backed up, where, and how to restore |
 | [oracle-wireguard-jumphost.md](docs/oracle-wireguard-jumphost.md) | Oracle boxes, WireGuard, egress budget |
 | [crowdsec-plan.md](docs/crowdsec-plan.md) | CrowdSec phases ([operating it](talos/cluster-services/crowdsec/README.md)) |
-| [cilium-migration.md](docs/cilium-migration.md) | flannel to Cilium cutover |
 | [metallb-bgp-hairpin.md](docs/metallb-bgp-hairpin.md) | BGP LoadBalancer IPs and LAN hairpin |
 | [renovate-ci.md](docs/renovate-ci.md) | Renovate and PR validation |
+| [auto-patching.md](docs/auto-patching.md) | which updates merge unattended, and how to hold one back |
 | [torrent-hardlink-migration.md](docs/torrent-hardlink-migration.md) | single-copy media with hardlinks |
 
 Per-app notes: [jellyfin](talos/jellyfin/README.md), [monerod](talos/monerod/README.md), [p2pool](talos/p2pool/README.md), [unifi](talos/unifi/README.md).
