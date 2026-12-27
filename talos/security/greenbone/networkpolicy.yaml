@@ -1,0 +1,18 @@
+# gvmd's Postgres listens on the pod IP with password auth, though only this pod uses it (over the unix socket).
+# Deny-only with default-deny off: an allow-list would drop the scanner's untracked replies (ICMP timestamp, RSTs) and blind it.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: gvmd-postgres
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: openvas
+  enableDefaultDeny:
+    ingress: false
+  ingressDeny:
+    - fromEntities: [all]
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
