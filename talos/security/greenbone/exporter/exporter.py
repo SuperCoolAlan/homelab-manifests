@@ -1,4 +1,4 @@
-"""Creates the scan objects in scan.json if missing, and serves the latest report of each task as Prometheus metrics."""
+"""Creates the scan objects and overrides in scan.json if missing, and serves the latest report of each task as Prometheus metrics."""
 import calendar
 import json
 import os
@@ -110,6 +110,18 @@ def reconcile(gmp, cfg):
                 comment=MANAGED,
             )
             print(f"created task {name}", flush=True)
+
+    # Accepted findings: severity 0 (Log) drops them from RESULT_FILTER. No hosts or port means everywhere.
+    overrides = {
+        (o.find("nvt").get("oid"), o.findtext("hosts") or "", o.findtext("port") or "")
+        for o in gmp.get_overrides(filter_string="rows=-1", details=True).findall("override")
+    }
+    for override in cfg.get("overrides", []):
+        hosts = override.get("hosts") or None
+        key = (override["oid"], ",".join(hosts or []), override.get("port", ""))
+        if key not in overrides:
+            gmp.create_override(f"{override['reason']} {MANAGED}", override["oid"], hosts=hosts, port=override.get("port"), new_severity=0)
+            print(f"created override {override['name']}", flush=True)
     return complete
 
 
