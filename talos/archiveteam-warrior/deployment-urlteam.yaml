@@ -41,7 +41,7 @@ spec:
         - name: warrior
           # Built from images/archiveteam-warrior; CI only publishes :latest, Renovate bumps the digest.
           # renovate: datasource=docker depName=ghcr.io/supercoolalan/archiveteam-warrior
-          image: ghcr.io/supercoolalan/archiveteam-warrior:latest@sha256:930a70cede951d381bc2d1ff90d203982bf790e3ec13941c2dac6ed4fe2481fe
+          image: ghcr.io/supercoolalan/archiveteam-warrior:latest@sha256:aadcb70b563f4d74ecf4a0acbece4a0e9e8670c63ac3a228a6d2997e0b29f291
           # Env only seeds projects/config.json; projects is an emptyDir so these win on every restart.
           env:
             - name: DOWNLOADER
