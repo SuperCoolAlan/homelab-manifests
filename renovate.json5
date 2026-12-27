@@ -66,6 +66,39 @@
       allowedVersions: '<=26.45.0',
     },
     {
+      // Renovate merges these itself once `validate` is green (main has no branch protection, so GitHub auto-merge is unavailable).
+      // rebaseWhen stays 'conflicted': the default rebases on every push to main, and a rebased PR waits another run for checks.
+      matchUpdateTypes: ['minor', 'patch'],
+      automerge: true,
+      platformAutomerge: false,
+      rebaseWhen: 'conflicted',
+    },
+    {
+      // In 0.x a minor may break; only patches merge unattended.
+      matchCurrentVersion: '/^v?0\\./',
+      matchUpdateTypes: ['minor'],
+      automerge: false,
+    },
+    {
+      // Human gate: a bad rollout here cuts off the network, login or GitOps path needed to fix it, migrates data one way, or must move with something else.
+      matchPackageNames: [
+        // network and access
+        'cilium', 'metallb', 'traefik', 'cert-manager', 'cloudflare/cloudflared',
+        // GitOps and login
+        'argo-cd', 'quay.io/argoproj/argocd', 'authentik',
+        // databases, backups, object store
+        'cloudnative-pg', 'volsync', 'dxflrs/garage',
+        // one-way data migrations
+        'immich', 'ghcr.io/immich-app/immich-server', 'jellyfin/jellyfin', 'goofball222/unifi',
+        // coupled sets: greenbone moves together, GPU stack and kubectl track the cluster
+        'ghcr.io/greenbone/gsa', 'ghcr.io/greenbone/gvmd', 'ghcr.io/greenbone/openvas-scanner',
+        'nvidia-device-plugin', 'ghcr.io/blakeblackshear/frigate', 'registry.k8s.io/kubectl',
+        // a restart reconnects monerod
+        'ghcr.io/sethforprivacy/simple-monerod', 'ghcr.io/sethforprivacy/p2pool',
+      ],
+      automerge: false,
+    },
+    {
       // Majors get their own PR and a loud label — read the release notes
       // in the PR body before merging these.
       matchUpdateTypes: ['major'],
