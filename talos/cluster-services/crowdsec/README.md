@@ -39,10 +39,10 @@ its LAPI through that host's WireGuard peer pod. Box-level details:
 |---|---|---|
 | LAPI | this dir, `crowdsec-lapi` Deployment | live, v1.8.2 (chart 0.24.3), enrolled in Console as `talos-ramhaus` |
 | Log processor | this dir, `crowdsec-agent` Deployment | live, reads VictoriaLogs (no DaemonSet) |
-| monero engine | monero-jumphost, apt `crowdsec` 1.7.8 + `crowdsec-firewall-bouncer-nftables` 0.0.36 (held) | live, Console `oracle-monero-jumphost`, bouncer `cs-firewall-bouncer-monero` |
-| jelly engine | jelly-jumphost, same packages (held) | live since 2026-09-14, Console `oracle-jellyfin-jumphost`, bouncer `oracle-fw` |
-| snowflake engine | snowflake-jumphost, same packages (held) | live since 2026-09-15, Console `oracle-snowflake-jumphost`, bouncer `cs-firewall-bouncer-1789489309` |
-| signal engine | signal-proxy, same packages (held) | live since 2026-09-15, Console `oracle-signal-proxy`, bouncer `cs-firewall-bouncer-1789492027` |
+| monero engine | monero-jumphost, apt `crowdsec` + `crowdsec-firewall-bouncer-nftables` (1.8.3 / 0.0.38 on 2026-12-27, unattended-upgrades keeps them current) | live, Console `oracle-monero-jumphost`, bouncer `cs-firewall-bouncer-monero` |
+| jelly engine | jelly-jumphost, same packages | live since 2026-09-14, Console `oracle-jellyfin-jumphost`, bouncer `oracle-fw` |
+| snowflake engine | snowflake-jumphost, same packages | live since 2026-09-15, Console `oracle-snowflake-jumphost`, bouncer `cs-firewall-bouncer-1789489309` |
+| signal engine | signal-proxy, same packages | live since 2026-09-15, Console `oracle-signal-proxy`, bouncer `cs-firewall-bouncer-1789492027` |
 | Traefik bouncer | `cluster-services/traefik` (plugin + Middleware) | live, bouncer `traefik-bouncer` |
 | Web UI | this dir, `web-ui.yaml` (crowdsec-web-ui) | `crowdsec.local.asandov.com`, machine `crowdsec-web-ui` on all five LAPIs |
 | LAPI tunnel peers | `talos/crowdsec-lapi-tunnel` | WG peers `10.100.0.5` (jelly) / `10.100.0.6` (monero) / `10.100.0.11` (snowflake) / `10.100.0.13` (signal); only path into the Oracle LAPIs |
@@ -59,9 +59,9 @@ its LAPI through that host's WireGuard peer pod. Box-level details:
 | sshd (all four Oracle hosts) | journald, each host's engine | working: 130 to 230 brute-force alerts a week per host |
 | Jellyfin | `type: jellyfin` | lines arrive; verified end to end at rollout with a real client IP |
 | Immich | `type: immich` | lines arrive; logs the real client IP natively |
-| Jellyseerr | `type: jellyseerr` | lines arrive; parser untested against Seerr, see Known issues |
-| Authentik | `type: authentik` | **broken**: reads every line, parses none, see Known issues |
-| nginx (signal-proxy) | none | **not acquired**: the `crowdsecurity/nginx` collection is installed but no nginx log is read |
+| Jellyseerr (Seerr) | `type: jellyseerr` | working via the local `seerr-logs` parser in `values.yaml`; failed logins verified 2026-12-27 |
+| Authentik | `type: authentik` | working; failed logins verified 2026-12-27, see Gotchas for the query |
+| nginx (signal-proxy) | file (`setup.nginx.yaml`) | nothing to read: nginx is a TLS stream proxy with `access_log off`, so only sshd matters there |
 
 The Jellyfin, Immich and Jellyseerr parsers only match failed-login lines, so
 "Parsed: 0" in `cscli metrics` is normal for them between attacks.
@@ -125,17 +125,10 @@ a ban blocks SSH to a VPS, use the OCI Console's instance console connection on
 that VPS (or SSH from another one over the VCN).
 
 A `trusted-admin` allowlist in each LAPI's database is the guard against this.
-Admin IPs are never committed to git, so the lists are kept by hand, and today
-only the cluster's has anything in it:
-
-| Engine | `trusted-admin` |
-|---|---|
-| cluster | 1 entry |
-| jelly, monero | exists, empty |
-| snowflake, signal | not created |
-
-Until the Oracle lists are filled, nothing stops a host from banning the home IP,
-and a ban on jelly-jumphost also drops its WireGuard tunnel. The jelly engine
+Admin IPs are never committed to git, so the lists are kept by hand. All five
+hold the home IPv4 address and the home IPv6 /64 (Cloudflare reaches the tunnel
+apps over IPv6). A ban on jelly-jumphost would also drop its WireGuard tunnel.
+The jelly engine also
 carries one parser whitelist for the known trigger:
 `/etc/crowdsec/parsers/s02-enrich/immich-thumbnail-404-whitelist.yaml` drops the
 404 bursts the Immich apps make on thumbnails of deleted assets, which otherwise
@@ -144,7 +137,7 @@ trip `http-probing`.
 Home egress is a Cox DHCP address and can change on lease loss or a modem
 swap; re-add it on **every** engine when it changes:
 `cscli allowlists create trusted-admin -d "admin egress"` once, then
-`cscli allowlists add trusted-admin <ip> -d "home"`.
+`cscli allowlists add trusted-admin <ip or prefix> -d "home"`.
 
 ### Testing a bouncer without banning yourself
 
@@ -169,8 +162,17 @@ Banned → 403, clean → 200.
 - **VictoriaLogs tail mode starts at "now"** — no replay across processor
   restarts, and crowdsec#3653 means the processor exits if VL is unreachable
   past `max_failure_duration` (raised to 10m here).
-- **The Oracle packages are apt-held at 1.7.8** (`crowdsec`, and the bouncer at
-  0.0.36), so unattended-upgrades skips them. See Todo before relying on that.
+- **Oracle hosts take CrowdSec from packagecloud through unattended-upgrades**
+  (`Origins-Pattern` in `/etc/apt/apt.conf.d/52unattended-upgrades-local`). When
+  upgrading by hand, do the engine first and the bouncer second: the bouncer's
+  postinst fails if the LAPI is still restarting.
+- **The Authentik query rebuilds the log line.** The VL collector flattens
+  Authentik's JSON and CrowdSec only receives `_msg`, so the acquisition query
+  filters to failed logins and `format`s the fields back into the JSON that
+  `firix/authentik-logs` reads. Add a field there if the parser starts using one.
+- **LAN logins never produce decisions.** Through `*.local.asandov.com` the apps
+  see a pod IP, which the private-range whitelist drops. Only the tunnel route
+  carries the real client address.
 - **The traefik bouncer must keep `updateMaxFailure: -1`.** With the default it
   returns 403 for every tunnel app while the LAPI restarts.
 - **New VMServiceScrapes need a vmagent restart** — its Role can't hot-reload
@@ -178,48 +180,11 @@ Banned → 403, clean → 200.
 - **`cscli bouncers delete <name>` also deletes every `<name>@<ip>` row**, which
   revokes the key for the live bouncer too. Delete stale `@ip` rows by full name.
 
-## Known issues
-
-### Authentik detection is broken
-
-`firix/authentik-logs`: thousands of hits, zero parsed. Two independent causes:
-
-1. The parser expects the whole JSON in the log line
-   (`JsonExtract(evt.Parsed.message, 'action')`), but the VictoriaLogs
-   collector **flattens** JSON — `action`, `client_ip` and `identifier` become
-   separate VL fields and CrowdSec only receives the short `_msg`
-   (`"invalid_login"`). A LogsQL `format` pipe rebuilds the JSON correctly in
-   query mode but **tail mode rejects it with a 500**, and tail is what the
-   datasource uses.
-2. Authentik records `client_ip` as the **cloudflared pod IP**, not the real
-   client, so even with parsing fixed the private-range whitelist would
-   discard every event. Routing was ruled out — only one `cloudflare-tunnel`
-   Ingress exists and it points at traefik. This is Authentik's own
-   X-Forwarded-For handling; note its default trusted CIDRs already include
-   `10.0.0.0/8`, so the obvious setting is not the answer.
-
-Best path is probably to skip VictoriaLogs for Authentik entirely: Authentik
-webhook notification transport → CrowdSec `http` datasource, which carries
-the real IP and structured fields directly.
-
-### Jellyseerr detection untested
-
-The acquisition selects the Seerr pods by `app.kubernetes.io/instance: jellyseerr`
-(the Seerr chart's `name` label is `seerr-chart`). Whether the
-`LePresidente/jellyseerr` parser still matches Seerr's failed-login lines is
-untested. Seerr authenticates against Jellyfin, so the jellyfin scenarios cover
-most of that surface meanwhile.
-
 ## Todo / investigate later
 
-- [ ] **Fix Authentik detection** (above). Highest-value gap — Authentik is the
-      front door to everything.
-- [ ] **Test a failed Seerr login** against the jellyseerr parser (above).
-- [ ] **Fill `trusted-admin` on the four Oracle engines** (see Lockout recovery).
-- [ ] **Lift the apt holds on the Oracle hosts.** They were set to keep agents at
-      or below a central LAPI's version. Each host now runs its own LAPI, so the
-      holds only keep security updates out; the cluster is already on 1.8.2.
-- [ ] **Acquire nginx logs on signal-proxy**, or remove the unused collection.
+- [ ] **Web UI metrics for the Oracle engines.** The cluster's two endpoints are
+      wired in `web-ui.yaml`; the hosts bind `/metrics` to localhost, so they
+      need a listener on the WireGuard side and a port on the tunnel pods.
 - [ ] **AppSec / WAF.** Unlocked because traefik sits in the request path;
       the bouncer plugin already speaks it (`crowdsecAppsecEnabled`). Blocks
       individual malicious requests (SQLi/XSS, CVE virtual patching) rather
@@ -233,8 +198,8 @@ most of that surface meanwhile.
       blow the 1k/day KV write quota). Needs a Cloudflare **user** API token.
 - [ ] **OPNsense satellite.** Low value with no inbound forwards — visibility
       and shared telemetry only.
-- [ ] **Audit other JSON-logging apps** for the flattening problem in
-      "Known issues" — any app whose JSON message key is not in the
+- [ ] **Audit other JSON-logging apps** for the flattening problem (see the
+      Authentik gotcha) — any app whose JSON message key is not in the
       collector's `msgField` list is silently invisible to both VL search and
       CrowdSec.
 

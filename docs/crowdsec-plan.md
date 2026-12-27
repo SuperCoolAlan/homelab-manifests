@@ -27,10 +27,10 @@ Five independent engines, each with its own LAPI, Console enrollment and bouncer
 | Engine | Version | Reads | Enforces with | Decisions |
 |---|---|---|---|---|
 | cluster (`crowdsec` namespace) | 1.8.2, chart 0.24.3 | VictoriaLogs: traefik, jellyfin, immich, authentik, jellyseerr | traefik plugin v1.7.1 | ~18.4k |
-| jelly-jumphost | 1.7.8 (apt, held) | Caddy access log, sshd | nftables bouncer 0.0.36 | ~18.5k |
-| monero-jumphost | 1.7.8 (apt, held) | sshd | nftables bouncer 0.0.36 | ~18.4k |
-| snowflake-jumphost | 1.7.8 (apt, held) | sshd | nftables bouncer 0.0.36 | ~18.4k |
-| signal-proxy | 1.7.8 (apt, held) | sshd | nftables bouncer 0.0.36 | ~18.4k |
+| jelly-jumphost | 1.8.3 (apt, auto-updated) | Caddy access log, sshd | nftables bouncer 0.0.38 | ~18.5k |
+| monero-jumphost | 1.8.3 (apt, auto-updated) | sshd | nftables bouncer 0.0.38 | ~18.4k |
+| snowflake-jumphost | 1.8.3 (apt, auto-updated) | sshd | nftables bouncer 0.0.38 | ~18.4k |
+| signal-proxy | 1.8.3 (apt, auto-updated) | sshd | nftables bouncer 0.0.38 | ~18.4k |
 
 Nearly all decisions are pre-emptive: about 15k from CAPI and 3.4k from two Console blocklists (FireHOL GreenSnow, FireHOL BotScout). Local detections are a handful at any time.
 
@@ -43,7 +43,7 @@ Nearly all decisions are pre-emptive: about 15k from CAPI and 3.4k from two Cons
 | One central LAPI in the cluster; Oracle hosts as agents and bouncers over WireGuard | One engine per Oracle host | Exposure differs per host, and a host must keep blocking when the tunnel or the cluster is down. |
 | Detection-only first, bouncers later | Bouncers live the same day | Alerts carried real client IPs from the first tests, and a decision nothing enforces is only a log line. |
 | Cloudflare Worker bouncer at the edge for tunnel apps | Tunnel traffic routed through traefik, bouncer plugin at the origin | The free Workers plan allows 1,000 KV writes a day, which the blocklists exceed. Routing through traefik also puts a proxy in the path for AppSec later. |
-| Agent version pinned to the central LAPI's | Hosts still held at 1.7.8 | The pin predates the split. Each host now has its own LAPI, so the reason is gone; see the README todo. |
+| Agent version pinned to the central LAPI's | No pin; unattended-upgrades keeps each host current | Each host has its own LAPI, so there is no version to stay under. |
 | OPNsense satellite | Not built | No inbound forwards, so it would add visibility only. |
 
 Two choices that should not be undone without a reason:
@@ -53,7 +53,6 @@ Two choices that should not be undone without a reason:
 
 ## What it does not cover
 
-- **Authentik logins.** The parser sees every line and parses none; details in the README. This is the largest gap, because Authentik is the front door to most apps.
 - **Individual malicious requests.** Without AppSec, a single exploit attempt from a clean IP gets through; bans follow patterns, not payloads.
 - **Egress and lateral movement.** CrowdSec is an inbound tool.
 - **The LAN and the pod network.** Nothing reads those logs.
