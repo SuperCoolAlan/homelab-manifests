@@ -67,9 +67,18 @@ jobs:
             echo "README and vendored charts already in sync"
           fi
 
+      # raw.githubusercontent.com throttles when many PRs validate at once; a failed schema fetch fails the job.
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/kubeconform-cache
+          key: kubeconform-schemas-${{ github.run_id }}
+          restore-keys: kubeconform-schemas-
+
       - name: Validate rendered manifests (kubeconform)
         run: |
+          mkdir -p /tmp/kubeconform-cache
           kubeconform -summary -strict \
+            -cache /tmp/kubeconform-cache \
             -ignore-missing-schemas \
             -schema-location default \
             -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
