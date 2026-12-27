@@ -76,6 +76,19 @@ spec:
               value: crowdsec-web-ui
             - name: CONFIG_INSTANCES_0_LAPI_AUTH_PASSWORD_FILE
               value: /run/secrets/crowdsec-web-ui/lapi-password-cluster
+            # Raw CrowdSec /metrics endpoints (not a PromQL API); the Oracle engines bind theirs to localhost.
+            - name: CONFIG_INSTANCES_0_METRICS_0_ID
+              value: lapi
+            - name: CONFIG_INSTANCES_0_METRICS_0_NAME
+              value: LAPI
+            - name: CONFIG_INSTANCES_0_METRICS_0_URL
+              value: http://crowdsec-service.crowdsec.svc.cluster.local:6060/metrics
+            - name: CONFIG_INSTANCES_0_METRICS_1_ID
+              value: agent
+            - name: CONFIG_INSTANCES_0_METRICS_1_NAME
+              value: Log processor
+            - name: CONFIG_INSTANCES_0_METRICS_1_URL
+              value: http://crowdsec-agent-service.crowdsec.svc.cluster.local:6060/metrics
             - name: CONFIG_INSTANCES_1_ID
               value: jelly
             - name: CONFIG_INSTANCES_1_NAME

@@ -5,6 +5,28 @@ container_runtime: containerd
 
 # Admin IPs stay out of git: use the LAPI's cscli-managed `trusted-admin` allowlist.
 config:
+  parsers:
+    s01-parse:
+      # Seerr words failed logins differently from Jellyseerr; log_type must stay jellyseerr_failed_auth or LePresidente/jellyseerr-bf ignores it.
+      seerr-logs.yaml: |
+        onsuccess: next_stage
+        name: local/seerr-logs
+        description: "Parse Seerr failed sign-ins"
+        filter: "evt.Parsed.program == 'jellyseerr'"
+        grok:
+          pattern: '%{RFC3339:timestamp}.*Failed sign-in attempt from user with incorrect.*credentials {"account":{"ip":"(::ffff:)?%{IP:source_ip}","email":"%{DATA:username}","password"'
+          apply_on: message
+        statics:
+          - meta: log_type
+            value: jellyseerr_failed_auth
+          - meta: service
+            value: jellyseerr
+          - meta: source_ip
+            expression: "evt.Parsed.source_ip"
+          - meta: user
+            expression: "evt.Parsed.username"
+          - target: evt.StrTime
+            expression: evt.Parsed.timestamp
   # Replaces the chart default string: keep auto_registration or agents can't register.
   # Every pod restart registers a new machine/bouncer@ip row; autodelete reaps the dead ones.
   # Bouncer window stays long: if every traefik-bouncer row is reaped its API key dies (fail-open).
