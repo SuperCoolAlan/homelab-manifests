@@ -15,7 +15,7 @@ images:
   openvasScanner:
     repository: ghcr.io/greenbone/openvas-scanner
     # renovate: datasource=docker depName=ghcr.io/greenbone/openvas-scanner
-    tag: "23.53.1"
+    tag: "23.54.2"
   gvmTools:
     repository: ghcr.io/greenbone/gvm-tools
     tag: "26.1.2"
