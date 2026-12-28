@@ -1,0 +1,30 @@
+# SuggestArr's Postgres. CNPG generates the app credentials (Secret suggestarr-postgres-app), so none live in git.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: suggestarr-postgres
+  namespace: media-v2
+  annotations:
+    cnpg.io/hibernation: "off"
+spec:
+  # Single instance, no barman backup: it only holds request history and accounts, which SuggestArr rebuilds from Jellyfin and Seerr.
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.1
+  bootstrap:
+    initdb:
+      database: suggestarr
+      owner: suggestarr
+      dataChecksums: true
+      encoding: UTF8
+  storage:
+    size: 2Gi
+    # storageClass is immutable on a CNPG cluster; changing it means delete + recreate.
+    storageClass: ssd-array
+  resources:
+    requests:
+      cpu: 20m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  nodeMaintenanceWindow:
+    inProgress: false

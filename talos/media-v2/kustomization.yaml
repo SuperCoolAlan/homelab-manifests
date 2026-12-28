@@ -14,6 +14,7 @@ resources:
 - resources/arr-apikey-bootstrap.yaml
 - resources/unpackerr.yaml
 - resources/suggestarr.yaml
+- resources/suggestarr-postgres.yaml
 - windscribe-openvpn-configmap.yaml
 
 generators:
