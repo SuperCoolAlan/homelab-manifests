@@ -52,6 +52,12 @@ spec:
               key: apiKey
         - name: UN_RADARR_0_PATHS_0
           value: /media/torrents
+        # trusts Authentik's forwardAuth header for UI login; safe only while the NetworkPolicy below limits 5656 to Traefik
+        - name: UN_WEBSERVER_UI_PASSWORD
+          value: webauth:X-authentik-username
+        ports:
+        - name: http
+          containerPort: 5656
         volumeMounts:
         - name: media-library
           mountPath: /media
@@ -74,3 +80,41 @@ spec:
           claimName: media-library
       - name: config
         emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: unpackerr
+  namespace: media-v2
+  labels:
+    app.kubernetes.io/name: unpackerr
+spec:
+  selector:
+    app.kubernetes.io/name: unpackerr
+  ports:
+  - name: http
+    port: 5656
+    targetPort: http
+---
+# The UI trusts a proxy-set username header; anything but Traefik reaching 5656 could spoof it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: unpackerr
+  namespace: media-v2
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: unpackerr
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - port: 5656
+          protocol: TCP

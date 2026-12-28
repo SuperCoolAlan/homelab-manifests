@@ -58,6 +58,9 @@ deployment:
         value: "1000"
       - name: PGID
         value: "3001"
+      # every route here sits behind Authentik forwardAuth; a route without it would be wide open
+      - name: SONARR__AUTH__METHOD
+        value: External
       # optional: until arr-apikey-bootstrap seeds the Secret, config.xml's key is used
       - name: SONARR__AUTH__APIKEY
         valueFrom:
