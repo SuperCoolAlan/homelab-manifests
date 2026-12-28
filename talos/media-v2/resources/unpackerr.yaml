@@ -55,6 +55,9 @@ spec:
         # trusts Authentik's forwardAuth header for UI login; safe only while the NetworkPolicy below limits 5656 to Traefik
         - name: UN_WEBSERVER_UI_PASSWORD
           value: webauth:X-authentik-username
+        # header login is only honoured from these peers; must cover Traefik's pod IP
+        - name: UN_WEBSERVER_UPSTREAMS
+          value: 10.244.0.0/16
         ports:
         - name: http
           containerPort: 5656
