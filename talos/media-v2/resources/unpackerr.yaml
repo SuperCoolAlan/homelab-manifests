@@ -52,6 +52,9 @@ spec:
               key: apiKey
         - name: UN_RADARR_0_PATHS_0
           value: /media/torrents
+        # default cap is 75GB; larger UHD remuxes fail extraction below this
+        - name: UN_RADARR_0_MAX_BYTES
+          value: 100GB
         # trusts Authentik's forwardAuth header for UI login; safe only while the NetworkPolicy below limits 5656 to Traefik
         - name: UN_WEBSERVER_UI_PASSWORD
           value: webauth:X-authentik-username
