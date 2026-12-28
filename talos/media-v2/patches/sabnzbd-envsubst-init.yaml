@@ -7,11 +7,9 @@
 
     # Use printf to avoid shell interpretation of special characters
     # Escape special characters for sed (& / \)
-    EWEKA_ESC=$(printf '%s' "$ewekaPassword" | sed -e 's/[&/\]/\\&/g')
     NEWSHOSTING_ESC=$(printf '%s' "$newshostingPassword" | sed -e 's/[&/\]/\\&/g')
 
     # Substitute passwords using sed with escaped values
-    sed -i "s|\$ewekaPassword|$EWEKA_ESC|g" /config-processed/sabnzbd.ini
     sed -i "s|\$newshostingPassword|$NEWSHOSTING_ESC|g" /config-processed/sabnzbd.ini
     # Keys are hex, so no escaping needed.
     sed -i "s|\$sabnzbdApiKey|$sabnzbdApiKey|g; s|\$sabnzbdNzbKey|$sabnzbdNzbKey|g" /config-processed/sabnzbd.ini
@@ -20,11 +18,6 @@
 - op: add
   path: /spec/template/spec/initContainers/1/env
   value:
-    - name: ewekaPassword
-      valueFrom:
-        secretKeyRef:
-          name: sabnzbd-passwords
-          key: ewekaPassword
     - name: newshostingPassword
       valueFrom:
         secretKeyRef:

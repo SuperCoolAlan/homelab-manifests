@@ -9,7 +9,7 @@ persistentVolumeClaims:
     requestStorage: '5Gi'
     storageClassName: 'fast-array'
 
-# Application configuration with Eweka news server
+# Application configuration with Newshosting news server
 application:
   # Only feeds exportarr's URL; must match url_base in sabnzbd.ini (empty) or scrapes 404.
   urlBase: ''
@@ -38,19 +38,6 @@ application:
       ipv6_servers = 0
       
       [servers]
-      [[news.eweka.nl]]
-      name = news.eweka.nl
-      displayname = Eweka
-      host = news.eweka.nl
-      port = 563
-      username = 48ef10df07d993e3
-      password = "$ewekaPassword"
-      connections = 50
-      ssl = 1
-      ssl_verify = 2
-      enable = 1
-      priority = 0
-      
       [[news.newshosting.com]]
       name = news.newshosting.com
       displayname = Newshosting
@@ -135,11 +122,6 @@ deployment:
         value: "1000"
       - name: PGID
         value: "3001"
-      - name: 'ewekaPassword'
-        valueFrom:
-          secretKeyRef:
-            name: sabnzbd-passwords
-            key: ewekaPassword
       - name: 'newshostingPassword'
         valueFrom:
           secretKeyRef:
