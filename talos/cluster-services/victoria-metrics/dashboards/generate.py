@@ -16,7 +16,8 @@ LOGS = {"type": "victoriametrics-logs-datasource", "uid": "${DS_VICTORIALOGS}"}
 TAG = "homelab-app"
 ERR = "(i(error) OR i(fatal) OR i(panic) OR i(exception) OR i(traceback))"
 # Kept when empty: these legitimately have no series until something goes wrong.
-SPARSE = ("OOMKilled", "i(error)", "5xx", "gatus_results_endpoint_success{name", "outputs_queue_num_drops", "falcosecurity_scap_n_drops")
+SPARSE = ("OOMKilled", "i(error)", "5xx", "gatus_results_endpoint_success{name", "outputs_queue_num_drops", "falcosecurity_scap_n_drops",
+          "unpackerr_")  # unpackerr extraction series only exist once something has been extracted
 
 
 # ---------------------------------------------------------------- live checks
@@ -555,6 +556,58 @@ def overview_board():
     return b
 
 
+def unpackerr_board():
+    b = Board("app-unpackerr", "Unpackerr", "Extracts RAR'd torrent downloads so Sonarr and Radarr can import them.")
+    g = lambda name: f'sum(unpackerr_gauges{{name="{name}"}})'
+    pod = 'namespace="media-v2",pod=~"unpackerr-.*"'
+    blue = [{"color": "blue", "value": None}]
+    b.row("Now")
+    b.add(stat("Scrape", [('max(up{job="media-v2/unpackerr"})', "")], mappings=UPDOWN,
+               thresholds=[{"color": "red", "value": None}, {"color": "green", "value": 1}], color_mode="background"), 3, 4)
+    b.add(stat("Uptime", [('max(unpackerr_uptime_seconds_total)', "")], unit="s", thresholds=blue,
+               desc="Resets on every pod restart; a restart abandons the extraction in progress"), 3, 4)
+    b.add(stat("Extracting", [(g("extracting"), "")], thresholds=blue), 3, 4)
+    b.add(stat("Queued", [(g("queued"), "")], thresholds=blue, desc="Archives found and waiting for their turn"), 3, 4)
+    b.add(stat("Extracted, awaiting import", [(g("extracted"), "")], thresholds=blue), 3, 4)
+    b.add(stat("Imported", [(g("imported"), "")], thresholds=blue, desc="Imported by the arr; extracted copy is deleted after the delete delay"), 3, 4)
+    b.add(stat("Failed", [(g("failed"), "")], thresholds=RED_GT0, color_mode="background"), 3, 4)
+    b.add(stat("Waiting (nothing to extract)", [(g("waiting"), "")], thresholds=blue,
+               desc="Completed downloads in the arr queues with no archive in them"), 3, 4)
+    b.row("Extraction")
+    b.add(stat("Finished 24h", [('sum(increase(unpackerr_counters{name="finished"}[24h]))', "")], decimals=0, thresholds=blue), 4, 4)
+    b.add(stat("Retries 24h", [('sum(increase(unpackerr_counters{name="retries"}[24h]))', "")], decimals=0, thresholds=YEL_GT0), 4, 4)
+    b.add(stat("Written 24h", [('sum(increase(unpackerr_bytes_written_total[24h]))', "")], unit="bytes", thresholds=blue), 4, 4)
+    b.add(stat("Archives read 24h", [('sum(increase(unpackerr_archives_read_total[24h]))', "")], decimals=0, thresholds=blue), 4, 4)
+    b.add(stat("Avg extraction time 24h", [('sum(increase(unpackerr_extract_time_seconds_sum[24h])) / sum(increase(unpackerr_extract_time_seconds_count[24h]))', "")],
+               unit="s", thresholds=blue), 4, 4)
+    b.add(stat("Media pool free", [('min(sonarr_rootfolder_freespace_bytes)', "")], unit="bytes",
+               thresholds=[{"color": "red", "value": None}, {"color": "yellow", "value": 100e9}, {"color": "green", "value": 500e9}],
+               desc="Each extraction is a second copy until the torrent is removed"), 4, 4)
+    b.add(ts("Queue state", [('sum by (name) (unpackerr_gauges{name!="waiting"})', "{{name}}")], stack=True), 12, 8)
+    b.add(ts("Extraction write rate", [('sum by (app) (rate(unpackerr_bytes_written_total[5m]))', "{{app}}")], unit="Bps"), 12, 8)
+    b.row("Sonarr / Radarr queues")
+    b.add(ts("Items in arr queue", [('sum by (app) (unpackerr_app_queue_size)', "{{app}}")]), 8, 8)
+    b.add(ts("Queue fetch time", [('sum by (app) (rate(unpackerr_app_queue_fetch_time_seconds[10m])) / sum by (app) (rate(unpackerr_app_queue_fetch_total[10m]))', "{{app}}")],
+             unit="s"), 8, 8)
+    b.add(ts("Queue fetch errors", [('sum by (app) (increase(unpackerr_app_queue_fetch_errors_total[10m]))', "{{app}}")]), 8, 8)
+    b.row("Resources")
+    b.add(ts("CPU", [(f'sum(rate(container_cpu_usage_seconds_total{{{pod},container="unpackerr"}}[5m]))', "used"),
+                     (f'sum(kube_pod_container_resource_requests{{{pod},resource="cpu"}})', "request")], unit="short", desc="Cores; no limit is set"), 8, 8)
+    b.add(ts("Memory (working set)", [(f'sum(container_memory_working_set_bytes{{{pod},container="unpackerr"}})', "used"),
+                                      (f'sum(kube_pod_container_resource_limits{{{pod},resource="memory"}})', "limit")], unit="bytes"), 8, 8)
+    b.add(stat("Restarts 24h", [(f'sum(increase(kube_pod_container_status_restarts_total{{{pod}}}[24h])) or vector(0)', "")],
+               thresholds=YEL_GT0, decimals=0), 4, 4)
+    b.add(stat("OOMKilled (last exit)", [(f'sum(kube_pod_container_status_last_terminated_reason{{{pod},reason="OOMKilled"}}) or vector(0)', "")],
+               thresholds=RED_GT0), 4, 4)
+    b.uses_logs = True
+    sf = '_stream:{kubernetes.pod_namespace="media-v2"} kubernetes.pod_name:~"^unpackerr-"'
+    b.row("Logs (VictoriaLogs)")
+    b.add({"type": "logs", "title": "Extraction events", "datasource": LOGS,
+           "targets": [ltgt(f'{sf} ("Extraction" OR "Imported" OR "Deleted" OR i(error)) | sort by (_time) desc | limit 200', "range")],
+           "options": {"showTime": True, "wrapLogMessage": True, "sortOrder": "Descending", "enableLogDetails": True}}, 24, 10)
+    return b
+
+
 # ---------------------------------------------------------------- the stacks
 STACKS = [
     # (folder, file, builder)
@@ -572,6 +625,7 @@ STACKS = [
     ("MediaApps", "MediaApps/media-automation.json", lambda: app(
         "app-media-v2", "Media automation (*arr + SABnzbd)", "Sonarr, Radarr, Prowlarr, Bazarr, Jellyseerr and SABnzbd behind Gluetun.",
         "media-v2", gatus="Sonarr|Radarr|Prowlarr|Bazarr|SABnzbd|Jellyseerr", traefik="media-v2-.*", extras=chain(x_sabnzbd, x_arr))),
+    ("MediaApps", "MediaApps/unpackerr.json", unpackerr_board),
     ("MediaApps", "MediaApps/maintainerr.json", lambda: app(
         "app-maintainerr", "Maintainerr", "Library cleanup rules.", "maintainerr")),
     ("MediaApps", "MediaApps/tracearr.json", lambda: app(
