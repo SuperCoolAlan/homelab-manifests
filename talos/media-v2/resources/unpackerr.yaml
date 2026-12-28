@@ -58,6 +58,20 @@ spec:
         # header login is only honoured from these peers; must cover Traefik's pod IP
         - name: UN_WEBSERVER_UPSTREAMS
           value: 10.244.0.0/16
+        # /metrics only answers a key holding system:metrics:read; this role grants nothing else
+        - name: UN_WEBSERVER_METRICS
+          value: "true"
+        - name: UN_WEBSERVER_ROLES_metrics_PERMISSIONS_0
+          value: system:metrics:read
+        - name: UN_WEBSERVER_API_KEYS_0_NAME
+          value: vmagent
+        - name: UN_WEBSERVER_API_KEYS_0_ROLES_0
+          value: metrics
+        - name: UN_WEBSERVER_API_KEYS_0_KEY
+          valueFrom:
+            secretKeyRef:
+              name: unpackerr-metrics-key
+              key: apiKey
         ports:
         - name: http
           containerPort: 5656
@@ -99,7 +113,7 @@ spec:
     port: 5656
     targetPort: http
 ---
-# The UI trusts a proxy-set username header; anything but Traefik reaching 5656 could spoof it.
+# The UI trusts a proxy-set username header; any peer allowed here besides Traefik and vmagent could spoof it.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -121,3 +135,30 @@ spec:
       ports:
         - port: 5656
           protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: vmagent
+      ports:
+        - port: 5656
+          protocol: TCP
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: unpackerr
+  namespace: media-v2
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: unpackerr
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 60s
+      bearerTokenSecret:
+        name: unpackerr-metrics-key
+        key: apiKey
