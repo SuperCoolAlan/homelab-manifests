@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unpackerr
+  namespace: media-v2
+  labels:
+    app.kubernetes.io/name: unpackerr
+spec:
+  replicas: 1
+  # one extractor at a time; two would unpack the same queue item twice
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: unpackerr
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: unpackerr
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: talos-ramhaus
+      securityContext:
+        # must match the arrs' PUID/PGID or they can't import what gets extracted
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 3001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: unpackerr
+        # renovate: datasource=docker depName=ghcr.io/unpackerr/unpackerr
+        image: ghcr.io/unpackerr/unpackerr:1.1.1@sha256:37cb1b91844cc3a4d07972855e203a772cff7a82d840d9ac2584e841f09f6713
+        env:
+        - name: UN_SONARR_0_URL
+          value: http://sonarr.media-v2.svc.cluster.local:8989
+        - name: UN_SONARR_0_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: sonarr-apikey
+              key: apiKey
+        # the arrs report torrent paths under /media/torrents; this mount path must stay identical to theirs
+        - name: UN_SONARR_0_PATHS_0
+          value: /media/torrents
+        - name: UN_RADARR_0_URL
+          value: http://radarr.media-v2.svc.cluster.local:7878
+        - name: UN_RADARR_0_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: radarr-apikey
+              key: apiKey
+        - name: UN_RADARR_0_PATHS_0
+          value: /media/torrents
+        volumeMounts:
+        - name: media-library
+          mountPath: /media
+        - name: config
+          mountPath: /config
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            memory: 1Gi
+      volumes:
+      - name: media-library
+        persistentVolumeClaim:
+          claimName: media-library
+      - name: config
+        emptyDir: {}

@@ -12,6 +12,7 @@ resources:
 - resources/local-asandov-ingresses.yaml
 - configs/setup-rbac.yaml
 - resources/arr-apikey-bootstrap.yaml
+- resources/unpackerr.yaml
 - windscribe-openvpn-configmap.yaml
 
 generators:
