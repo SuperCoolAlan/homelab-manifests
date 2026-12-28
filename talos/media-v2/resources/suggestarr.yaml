@@ -1,0 +1,107 @@
+# fast-array: holds config.yaml, the SQLite request db and the JWT secret.key.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: suggestarr-config
+  namespace: media-v2
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: fast-array
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: suggestarr
+  namespace: media-v2
+  labels:
+    app.kubernetes.io/name: suggestarr
+spec:
+  replicas: 1
+  # RWO zfs volume: a second pod can't attach it during a rolling update
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: suggestarr
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: suggestarr
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: suggestarr
+        # renovate: datasource=docker depName=ghcr.io/giuseppe99barchetta/suggestarr
+        image: ghcr.io/giuseppe99barchetta/suggestarr:v3.8.0@sha256:5245450a1e8c49f738c68461dbfe36769c802ab34e51b786ed8ae112e547e27e
+        env:
+        - name: SUGGESTARR_PORT
+          value: "5000"
+        # Authentik forwardAuth is the login; the header is believed only from AUTH_TRUSTED_CIDRS
+        - name: AUTH_MODE
+          value: trusted_header
+        - name: AUTH_TRUSTED_HEADER
+          value: X-authentik-username
+        # pod network, so it covers Traefik; safe only while the NetworkPolicy below limits 5000 to Traefik
+        - name: AUTH_TRUSTED_CIDRS
+          value: 10.244.0.0/16
+        ports:
+        - name: http
+          containerPort: 5000
+        volumeMounts:
+        - name: config
+          mountPath: /app/config/config_files
+        resources:
+          requests:
+            cpu: 20m
+            memory: 128Mi
+          limits:
+            memory: 512Mi
+      volumes:
+      - name: config
+        persistentVolumeClaim:
+          claimName: suggestarr-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: suggestarr
+  namespace: media-v2
+  labels:
+    app.kubernetes.io/name: suggestarr
+spec:
+  selector:
+    app.kubernetes.io/name: suggestarr
+  ports:
+  - name: http
+    port: 5000
+    targetPort: http
+---
+# The UI trusts a proxy-set username header; any peer allowed here besides Traefik could pick an identity.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: suggestarr
+  namespace: media-v2
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: suggestarr
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - port: 5000
+          protocol: TCP

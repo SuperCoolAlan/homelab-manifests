@@ -13,6 +13,7 @@ resources:
 - configs/setup-rbac.yaml
 - resources/arr-apikey-bootstrap.yaml
 - resources/unpackerr.yaml
+- resources/suggestarr.yaml
 - windscribe-openvpn-configmap.yaml
 
 generators:

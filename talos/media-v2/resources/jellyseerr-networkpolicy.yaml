@@ -1,4 +1,4 @@
-# Seerr serves its login over plain HTTP; only Traefik (TLS) may reach it.
+# Seerr serves its login over plain HTTP; only Traefik (TLS) and SuggestArr (API key) may reach it.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -17,6 +17,14 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: traefik
+      ports:
+        - port: 5055
+          protocol: TCP
+    # SuggestArr files requests through Seerr's API
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: suggestarr
       ports:
         - port: 5055
           protocol: TCP
