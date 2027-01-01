@@ -39,7 +39,7 @@ spec:
       containers:
       - name: suggestarr
         # renovate: datasource=docker depName=ghcr.io/giuseppe99barchetta/suggestarr
-        image: ghcr.io/giuseppe99barchetta/suggestarr:v3.8.0@sha256:5245450a1e8c49f738c68461dbfe36769c802ab34e51b786ed8ae112e547e27e
+        image: ghcr.io/giuseppe99barchetta/suggestarr:v3.10.0@sha256:c72966d05d93d63b5c00eac5978be291620b22eb840e16e385da5c9efe41093b
         env:
         - name: SUGGESTARR_PORT
           value: "5000"
