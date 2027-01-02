@@ -68,7 +68,7 @@ jobs:
           fi
 
       # raw.githubusercontent.com throttles when many PRs validate at once; a failed schema fetch fails the job.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: /tmp/kubeconform-cache
           key: kubeconform-schemas-${{ github.run_id }}
